@@ -42,7 +42,7 @@ export function usdcToBaseUnits(usdc: number): number {
   return Math.round(usdc * 10 ** USDC_DECIMALS);
 }
 
-async function jup<T>(path: string, init?: RequestInit): Promise<T> {
+async function jup<T>(path: string, init?: RequestInit, attempt = 0): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${JUPITER}${path}`, {
@@ -52,6 +52,15 @@ async function jup<T>(path: string, init?: RequestInit): Promise<T> {
     });
   } catch (e) {
     throw new JupiterError(`Jupiter unreachable: ${String(e)}`, 502);
+  }
+
+  // Jupiter's public endpoint is rate-limited per IP. Several swaps in a
+  // burst (a demo take, or a repeated tap) can 429 even when the code is
+  // fine, so back off before giving up. Two retries with growing delays
+  // ride out a short burst.
+  if (res.status === 429 && attempt < 3) {
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    return jup<T>(path, init, attempt + 1);
   }
 
   if (!res.ok) {
@@ -107,8 +116,11 @@ export async function buildSwapTransaction(
       userPublicKey,
       // Let the wallet handle wrapping/unwrapping SOL; the demo trades USDC.
       wrapAndUnwrapSol: true,
-      // Keeps the tx small and avoids an extra lookup-table fetch.
-      useSharedAccounts: true,
+      // Keep shared accounts OFF. Turning them on makes Jupiter reject
+      // "Simple AMMs" with 400 "not supported with shared accounts", which
+      // silently kills the swap for whichever brands route through them
+      // (verified: CRM, V, HD and PFE all failed until this was false).
+      useSharedAccounts: false,
       dynamicComputeUnitLimit: true,
       prioritizationFeeLamports: "auto",
     }),

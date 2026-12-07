@@ -185,7 +185,10 @@ const PRICE_TTL = 60_000;
 /** 6 hours for history: a daily series does not move within the demo. */
 const HISTORY_TTL = 6 * 60 * 60_000;
 
-export type PriceMap = Record<string, { usd?: number; inr?: number }>;
+export type PriceMap = Record<
+  string,
+  { usd?: number; inr?: number; last_updated_at?: number }
+>;
 
 /**
  * Live price for a set of CoinGecko ids, in both USD and INR.

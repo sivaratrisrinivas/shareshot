@@ -1,6 +1,7 @@
 "use client";
 
 import type { Card, Closest } from "@/lib/result";
+import BuyButton from "./buy-button";
 
 /**
  * The result card: what the user sees after a snap.
@@ -153,6 +154,8 @@ export function ResultCard({
         </div>
 
         <WhatIf card={card} noun={noun} />
+
+        <BuyButton card={card} />
 
         <p className="mt-3 text-xs text-zinc-500">Data by Coingecko API</p>
       </section>

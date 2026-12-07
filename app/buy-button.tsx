@@ -1,0 +1,205 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { VersionedTransaction } from "@solana/web3.js";
+import type { Card } from "@/lib/result";
+
+/**
+ * The "own Rs 50" step.
+ *
+ * Flow, all on the user's device:
+ *   1. connect the wallet (Phantom, in its in-app browser)
+ *   2. POST /api/swap/build -> an UNSIGNED transaction, built server-side
+ *   3. the wallet signs it here, on the phone
+ *   4. send it on-chain and show the Solscan link
+ *
+ * The server never holds a key and cannot move funds on its own; step 3 happens
+ * in Phantom. Nothing here fabricates success: the confirmation shown is the
+ * real signature, and a failure says so.
+ *
+ * Demonstrates the brief's core claim — this works while Nasdaq is closed.
+ */
+
+type Phase = "idle" | "quoting" | "signing" | "sent" | "error";
+
+const inr = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0,
+});
+
+/**
+ * base64 -> bytes WITHOUT `Buffer`.
+ *
+ * `Buffer` is a Node global: nothing in this app bundles a browser polyfill, so
+ * `Buffer.from(...)` here would compile cleanly and then throw
+ * "Cannot read properties of undefined" on the first tap in a real browser.
+ * `atob` is available in every browser and gives the same bytes.
+ */
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+/** The brief's one-tap amount. */
+const AMOUNT_INR = 50;
+
+export default function BuyButton({ card }: { card: Card }) {
+  const { connection } = useConnection();
+  const { publicKey, connected, connect, disconnect, sendTransaction, wallet } =
+    useWallet();
+
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [error, setError] = useState("");
+  const [txid, setTxid] = useState("");
+  const [tokensOut, setTokensOut] = useState<number | null>(null);
+
+  const short = publicKey
+    ? `${publicKey.toBase58().slice(0, 4)}…${publicKey.toBase58().slice(-4)}`
+    : "";
+
+  const buy = useCallback(async () => {
+    if (!publicKey) return;
+    setPhase("quoting");
+    setError("");
+    setTxid("");
+
+    try {
+      // 1. Server builds the unsigned transaction.
+      const res = await fetch("/api/swap/build", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          id: card.coingeckoId,
+          amountInr: AMOUNT_INR,
+          userPublicKey: publicKey.toBase58(),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        swapTransaction?: string;
+        outAmount?: string;
+      };
+      if (!res.ok || !data.ok || !data.swapTransaction) {
+        setError(data.error ?? "Could not build the swap.");
+        setPhase("error");
+        return;
+      }
+
+      // 2. The wallet signs it on the device.
+      setPhase("signing");
+      const tx = VersionedTransaction.deserialize(
+        base64ToBytes(data.swapTransaction)
+      );
+      const signature = await sendTransaction(tx, connection, {
+        skipPreflight: false,
+        maxRetries: 3,
+      });
+
+      // 3. Confirm, so the link we show is real.
+      const latest = await connection.getLatestBlockhash();
+      const conf = await connection.confirmTransaction(
+        { signature, ...latest },
+        "confirmed"
+      );
+
+      setTokensOut(data.outAmount ? Number(data.outAmount) / 10 ** 8 : null);
+      setTxid(signature);
+      setPhase(conf.value.err ? "error" : "sent");
+      if (conf.value.err) setError("The transaction was rejected on-chain.");
+    } catch (e) {
+      // Phantom throws a plain Error on user rejection; surface it honestly.
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(
+        /user rejected|rejected the request/i.test(msg)
+          ? "You cancelled the signature in your wallet."
+          : msg.slice(0, 160)
+      );
+      setPhase("error");
+    }
+  }, [card.coingeckoId, connection, publicKey, sendTransaction]);
+
+  // ---- not connected: ask for the wallet first ----------------------------
+  if (!connected || !publicKey) {
+    return (
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={() => connect().catch(() => {})}
+          className="w-full rounded-xl bg-violet-600 px-4 py-4 text-base font-semibold text-white shadow-lg shadow-violet-900/40 transition active:scale-[0.99]"
+        >
+          Connect wallet to own {inr.format(AMOUNT_INR)} of {card.brand}
+        </button>
+        <p className="mt-2 text-xs text-zinc-500">
+          Opens your Solana wallet. Buying works at any hour, even while Nasdaq
+          is closed.
+        </p>
+      </div>
+    );
+  }
+
+  // ---- sent ---------------------------------------------------------------
+  if (phase === "sent" && txid) {
+    return (
+      <div className="mt-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-4">
+        <p className="text-sm font-semibold text-white">
+          You own {tokensOut !== null ? tokensOut.toFixed(6) : "—"}{" "}
+          {card.xStockSymbol}
+        </p>
+        <p className="mt-1 text-xs text-zinc-400">
+          Bought for {inr.format(AMOUNT_INR)} from {short}.
+        </p>
+        <a
+          href={`https://solscan.io/tx/${txid}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 inline-block break-all text-xs font-medium text-violet-300 underline underline-offset-4"
+        >
+          View on Solscan ↗
+        </a>
+      </div>
+    );
+  }
+
+  const busy = phase === "quoting" || phase === "signing";
+
+  return (
+    <div className="mt-4">
+      <button
+        type="button"
+        onClick={buy}
+        disabled={busy}
+        className="w-full rounded-xl bg-violet-600 px-4 py-4 text-base font-semibold text-white shadow-lg shadow-violet-900/40 transition active:scale-[0.99] disabled:opacity-60"
+      >
+        {phase === "quoting"
+          ? "Getting a live quote…"
+          : phase === "signing"
+            ? "Confirm in your wallet…"
+            : `Own ${inr.format(AMOUNT_INR)} of ${card.brand}`}
+      </button>
+
+      <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
+        <span>
+          {wallet?.adapter.name ?? "Wallet"} · {short}
+        </span>
+        <button
+          type="button"
+          onClick={() => disconnect().catch(() => {})}
+          className="underline underline-offset-4"
+        >
+          Disconnect
+        </button>
+      </div>
+
+      {phase === "error" && error ? (
+        <p className="mt-3 rounded-lg bg-rose-950/30 p-3 text-xs text-rose-300">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

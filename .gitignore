@@ -42,3 +42,6 @@ next-env.d.ts
 
 # keep the example template in the repo (!.env* above also hides it)
 !.env.example
+
+# local vision kill-check photos (not part of the product)
+/test-photos/

@@ -70,8 +70,16 @@ function PriceRow({ card }: { card: Card }) {
   );
 }
 
-/** The brief's "what if" line, plus the Bitcoin comparison. */
-function WhatIf({ card, noun }: { card: Card; noun: string }) {
+/**
+ * The brief's "what if" line, plus the Bitcoin comparison.
+ *
+ * Deliberately does not insert the identified product into the sentence. The
+ * vision model returns a literal description ("MacBook laptop keyboard"), which
+ * read as broken grammar once dropped into "Your Rs 5,000 ___, put into Apple
+ * stock". The brief's section 5 and the video script both word this line without
+ * a product noun, so this follows them rather than the model's phrasing.
+ */
+function WhatIf({ card }: { card: Card }) {
   const { whatIf } = card;
   if (whatIf.now === null) {
     return (
@@ -85,8 +93,8 @@ function WhatIf({ card, noun }: { card: Card; noun: string }) {
   return (
     <div className="mt-4 rounded-xl bg-zinc-900/60 p-3.5">
       <p className="text-sm leading-relaxed text-zinc-300">
-        Your {money(whatIf.amountInr)} {noun}, put into {card.brand} stock a year
-        ago, would be{" "}
+        Your {money(whatIf.amountInr)}, put into {card.brand} stock a year ago,
+        would be{" "}
         <strong className="font-semibold text-white">{money(whatIf.now)}</strong>{" "}
         today
         {whatIf.btcNow !== null ? (
@@ -128,8 +136,6 @@ export function ResultCard({
   closest: Closest | null;
   onPickClosest?: (c: Closest) => void;
 }) {
-  const noun = product || "thing";
-
   if (card) {
     return (
       <section className="mt-8 w-full rounded-2xl border border-zinc-800 bg-zinc-950/70 p-5 text-left">
@@ -153,7 +159,7 @@ export function ResultCard({
           <PriceRow card={card} />
         </div>
 
-        <WhatIf card={card} noun={noun} />
+        <WhatIf card={card} />
 
         <BuyButton card={card} />
 

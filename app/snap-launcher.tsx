@@ -12,13 +12,9 @@ import type { ApiError, Closest, IdentifyResponse } from "@/lib/result";
  * /api/identify; the server downscales it, identifies the brand and returns the
  * card with live CoinGecko data. The photo is never stored.
  *
- * Every state in the demo script is represented: idle, working, listed result,
- * and the not-tokenized fallback.
- *
- * Visually this is the viewfinder: the shutter control captures, and the photo
- * that comes back is framed in corner brackets with a readout under it. The
- * result card is then pulled up over the photo's lower edge, so it lands on the
- * product the way a price sticker lands on the thing it prices.
+ * In the taste: the photo is a cut-out, framed by a 1px dashed rule (`.tape`),
+ * on the cyan chip type. The capture control is the one neon element on the
+ * screen — fal's rule that the primary action and nothing else takes the neon.
  */
 
 type Phase = "idle" | "working" | "done" | "error";
@@ -89,7 +85,7 @@ export default function SnapLauncher() {
   const captured = Boolean(preview && phase !== "idle");
 
   return (
-    <div className="mt-9 w-full">
+    <div className="mt-9 flex w-full flex-1 flex-col">
       <input
         ref={inputRef}
         type="file"
@@ -101,72 +97,62 @@ export default function SnapLauncher() {
       />
 
       {/*
-        The frame. Before a snap it is an empty viewfinder holding the shutter;
-        after a snap the photo sits inside the same brackets, so the chrome does
-        not move when the picture arrives.
-
-        The readout sits ABOVE the photo, not below it: the result card is
-        pulled up over the photo's lower edge, and anything underneath would be
-        covered by it.
+        Both states get the same reserved height. The empty viewfinder and the
+        photo frame are the same box, so when a snap swaps one for the other
+        nothing above the card moves — and the card can be pulled up over the
+        photo without the whole column shifting under the user's eye.
       */}
-      <div className="vf relative rounded-sm p-3 pb-4">
-        {captured ? (
-          <>
-            <p className="hud mb-2.5 flex items-center gap-2 text-zinc-400">
-              <span className="truncate">{alt}</span>
-              {working ? (
-                <span className="shrink-0 text-bracket">Reading…</span>
-              ) : null}
-            </p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={preview!}
-              alt={`Selected product photo: ${alt}`}
-              className="mx-auto max-h-60 w-auto max-w-full rounded-sm object-contain"
-            />
-          </>
-        ) : (
-          <div className="flex min-h-[9.5rem] flex-col items-center justify-center gap-4 py-4">
-            <p
-              className="hud text-center text-zinc-400"
-              role={working ? "status" : undefined}
-            >
-              {working ? "Reading the label…" : "Point at something you own"}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={working}
-              className="group flex items-center gap-3 rounded-full bg-bracket px-6 py-4 text-base font-semibold text-ink transition active:scale-[0.98] disabled:opacity-60"
-            >
-              {/* The shutter: an aperture ring inside a ring. */}
-              <span
-                aria-hidden
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-ink/70"
-              >
-                <span className="h-2.5 w-2.5 rounded-full bg-ink/80 transition group-active:scale-90" />
-              </span>
-              Snap something you own
-            </button>
-          </div>
-        )}
-
-        {working ? (
-          <p className="sr-only" role="status">
-            Identifying the maker and fetching the live price…
+      {captured ? (
+        /*
+          The cut-out: dashed frame, caption above it. The caption sits above
+          rather than below because the result card is pulled up over the
+          photo's lower edge.
+        */
+        <figure className="grid h-[17rem] content-center border border-dashed border-white/55 p-3">
+          <figcaption className="hud mb-3 flex items-center justify-between gap-3 text-signal">
+            <span className="truncate">{alt}</span>
+            {working ? <span className="shrink-0 text-action">Reading…</span> : null}
+          </figcaption>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={preview!}
+            alt={`Selected product photo: ${alt}`}
+            className="mx-auto max-h-56 w-auto max-w-full"
+          />
+        </figure>
+      ) : (
+        <div className="flex h-[17rem] flex-col items-center justify-center gap-6 border border-dashed border-white/40 px-5 py-10">
+          <p className="hud text-center text-signalsof">
+            {working ? "Reading the label…" : "Point at something you own"}
           </p>
-        ) : null}
-      </div>
 
-      {phase === "error" ? (
-        <div className="mt-6 w-full rounded-md border border-rose-900/50 bg-rose-950/20 p-5">
-          <h2 className="hud text-rose-300">That didn’t work</h2>
-          <p className="mt-2 text-sm leading-relaxed text-zinc-300">{error}</p>
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="mt-4 w-full rounded-md border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
+            disabled={working}
+            className="action w-full px-6 py-5 text-[17px] font-medium tracking-[-0.01em] disabled:opacity-50"
+          >
+            {working ? "Reading the label…" : "Snap something you own"}
+          </button>
+        </div>
+      )}
+
+      {working ? (
+        <p className="sr-only" role="status">
+          Identifying the maker and fetching the live price…
+        </p>
+      ) : null}
+
+      {phase === "error" ? (
+        <div className="mt-6 border border-dashed border-white/55 p-5">
+          <h2 className="hud text-action">That didn’t work</h2>
+          <p className="prose-serif mt-2 text-[15px] leading-relaxed text-signal">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="mt-4 w-full rounded-[2px] bg-paper px-4 py-3 text-[14px] font-medium text-ink transition-colors duration-100 hover:bg-[#e4e4e4]"
           >
             Try another photo
           </button>
@@ -176,10 +162,10 @@ export default function SnapLauncher() {
       {phase === "done" && result ? (
         <>
           {/*
-            The sticker lands on the photo: pulled up over its lower edge, with
-            the photo's own frame left visible above it.
+            The card is pulled up over the photo's lower edge, so it lands on
+            the product rather than beside it.
           */}
-          <div className={captured ? "-mt-6 px-1" : "mt-2"}>
+          <div className={captured ? "-mt-5" : "mt-6"}>
             <ResultCard
               brand={result.brand}
               product={result.product}
@@ -193,7 +179,7 @@ export default function SnapLauncher() {
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="hud mx-auto mt-5 block text-bracket underline underline-offset-4"
+            className="hud mx-auto mt-5 block text-action underline underline-offset-4"
           >
             Snap something else
           </button>

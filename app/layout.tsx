@@ -1,16 +1,35 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter_Tight, Fraunces, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import SolanaProvider from "./solana-provider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+/**
+ * The type is the taste's, not a default: see taste/fal-ai/index.html.
+ *
+ * fal.ai sets Focal Web (a grotesque), Focal Text (a serif for prose) and Hal
+ * Timezone Mono. All three are licensed, so these are the closest open pairs
+ * the canvas records as swaps:
+ *   Focal Web       -> Inter Tight
+ *   Focal Text      -> Fraunces
+ *   Hal Timezone    -> IBM Plex Mono
+ */
+const display = Inter_Tight({
+  variable: "--font-display",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const body = Fraunces({
+  variable: "--font-body",
   subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+});
+
+const mono = IBM_Plex_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
@@ -27,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0f",
+  themeColor: "#403700",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -37,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${body.variable} ${mono.variable} h-full`}
     >
       <body className="min-h-full flex flex-col">
         <SolanaProvider>{children}</SolanaProvider>

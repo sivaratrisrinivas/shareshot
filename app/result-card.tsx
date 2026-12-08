@@ -14,9 +14,9 @@ import BuyButton from "./buy-button";
  * Every number is rendered from the API response. When CoinGecko could not
  * supply a value the field reads "unavailable" — it is never shown as zero.
  *
- * Visually it is a price sticker on paper stock: dark ink on white, readouts in
- * mono, and the buy button as the one heavy ink block. The paper is what makes
- * it read as something stuck onto the photo rather than a panel of the app.
+ * In the taste: a white card with a tab across the top that takes the colour of
+ * what it holds — fal's switcher rule. The card is the only paper on the bronze
+ * screen, which is what makes the data feel like it landed on the photo.
  */
 
 const inr = new Intl.NumberFormat("en-IN", {
@@ -44,26 +44,41 @@ function ago(asOf: number | null): string {
   return hrs < 24 ? `${hrs} h ago` : `${Math.round(hrs / 24)} d ago`;
 }
 
+/** The tab that caps a card, in the taste's switcher style. */
+function CardTab({ ticker, colour }: { ticker: string; colour: string }) {
+  return (
+    <div
+      className="flex items-center gap-2 rounded-t-[2px] px-3 py-2.5 text-[12px] font-medium text-ink"
+      style={{ background: colour }}
+    >
+      <span aria-hidden className="h-2 w-2 rounded-full bg-ink" />
+      {ticker}
+    </div>
+  );
+}
+
 /** Live price block, shared by the main card and the fallback peer. */
 function PriceRow({ card }: { card: Card }) {
   const up = (card.whatIf.changePct ?? 0) >= 0;
   return (
     <div className="flex items-end justify-between gap-3">
-      <div>
-        <div className="text-[28px] font-semibold leading-none tracking-tight">
+      <div className="min-w-0">
+        <div className="text-[44px] font-medium leading-none tracking-[-0.03em] text-ink">
           {money(card.price.inr)}
         </div>
-        <div className="hud mt-1.5 text-ink-2">
-          {card.price.usd !== null ? `$${card.price.usd.toFixed(2)} · ` : ""}
-          1 {card.xStockSymbol}
+        <div className="hud mt-2 text-muted">
+          {card.price.usd !== null ? `$${card.price.usd.toFixed(2)} · ` : ""}1{" "}
+          {card.xStockSymbol}
           {card.price.asOf ? ` · ${ago(card.price.asOf)}` : ""}
         </div>
       </div>
       {card.whatIf.changePct !== null ? (
         <span
-          className={`hud shrink-0 rounded-sm px-1.5 py-1 ${
-            up ? "bg-emerald-900/10 text-emerald-800" : "bg-rose-900/10 text-rose-800"
-          }`}
+          className="hud shrink-0 rounded-[2px] px-2 py-1.5 font-medium"
+          style={{
+            background: up ? "var(--up-bg)" : "var(--down-bg)",
+            color: up ? "var(--up-ink)" : "var(--down-ink)",
+          }}
         >
           {pct(card.whatIf.changePct)} 1y
         </span>
@@ -80,12 +95,15 @@ function PriceRow({ card }: { card: Card }) {
  * read as broken grammar once dropped into "Your Rs 5,000 ___, put into Apple
  * stock". The brief's section 5 and the video script both word this line without
  * a product noun, so this follows them rather than the model's phrasing.
+ *
+ * In the taste this is the one serif line on the screen — fal's Focal Text is
+ * the prose face, and it is what makes the sentence read as written for a person.
  */
 function WhatIf({ card }: { card: Card }) {
   const { whatIf } = card;
   if (whatIf.now === null) {
     return (
-      <p className="mt-4 text-sm leading-relaxed text-ink-2">
+      <p className="prose-serif mt-5 text-[16px] leading-relaxed text-ink">
         A year of price history is not available for {card.brand}, so the
         &ldquo;what if&rdquo; comparison cannot be shown honestly.
       </p>
@@ -93,27 +111,25 @@ function WhatIf({ card }: { card: Card }) {
   }
 
   return (
-    <div className="mt-4 border-t border-ink/10 pt-3.5">
-      <p className="text-sm leading-relaxed text-ink-2">
+    <div className="mt-5">
+      <div className="tape-ink h-px w-full" aria-hidden />
+      <p className="prose-serif mt-4 text-[17px] leading-[1.5] text-ink">
         Your {money(whatIf.amountInr)}, put into {card.brand} stock a year ago,
         would be{" "}
-        <strong className="font-semibold text-ink">{money(whatIf.now)}</strong>{" "}
-        today
+        <strong className="font-semibold">{money(whatIf.now)}</strong> today
         {whatIf.btcNow !== null ? (
           <>
             {" "}
             (Bitcoin:{" "}
-            <strong className="font-semibold text-ink">
-              {money(whatIf.btcNow)}
-            </strong>
+            <strong className="font-semibold">{money(whatIf.btcNow)}</strong>
             {whatIf.btcChangePct !== null ? (
-              <span className="text-ink-2"> {pct(whatIf.btcChangePct)}</span>
+              <span className="text-muted"> {pct(whatIf.btcChangePct)}</span>
             ) : null}
             )
           </>
         ) : null}
       </p>
-      <p className="hud mt-2.5 text-ink-2">
+      <p className="hud mt-3 text-muted">
         {whatIf.points} daily prices · 365 days · past performance is not a
         forecast
       </p>
@@ -140,89 +156,83 @@ export function ResultCard({
 }) {
   if (card) {
     return (
-      <section className="sticker w-full p-5 text-left">
-        <div className="hud flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-2">
-          <span className="rounded-sm bg-ink px-1.5 py-0.5 text-paper">
-            {card.usTicker}
-          </span>
-          <span>{card.xStockSymbol} on Solana</span>
+      <section className="w-full text-left">
+        <CardTab ticker={card.usTicker} colour="var(--signal)" />
+        <div className="bg-paper p-5 shadow-[0_18px_40px_-24px_rgba(0,0,0,.9)]">
+          <h2 className="text-[27px] font-medium leading-[1.05] tracking-[-0.02em] text-ink">
+            {brand} → {card.company}
+          </h2>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+            Identified as {product || "a product"} ·{" "}
+            {Math.round(confidence * 100)}% confidence
+            {reason ? ` · ${reason}` : ""}
+          </p>
+
+          <div className="mt-5">
+            <PriceRow card={card} />
+          </div>
+
+          <WhatIf card={card} />
+
+          <BuyButton card={card} />
+
+          <div className="tape-ink mt-5 h-px w-full" aria-hidden />
+          <p className="hud mt-3 text-muted">Data by Coingecko API</p>
         </div>
-
-        <h2 className="mt-3 text-xl font-semibold leading-tight tracking-tight text-ink">
-          {brand} → {card.company}
-        </h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-ink-2">
-          Identified as {product || "a product"} ·{" "}
-          {Math.round(confidence * 100)}% confidence
-          {reason ? ` · ${reason}` : ""}
-        </p>
-
-        <div className="mt-4">
-          <PriceRow card={card} />
-        </div>
-
-        <WhatIf card={card} />
-
-        <BuyButton card={card} />
-
-        <p className="hud mt-3.5 border-t border-ink/10 pt-2.5 text-ink-2">
-          Data by Coingecko API
-        </p>
       </section>
     );
   }
 
   // Not tokenized: say so plainly, then offer the closest listed peer.
   return (
-    <section className="w-full rounded-md border border-chrome bg-zinc-950/60 p-5 text-left">
-      <h2 className="text-lg font-semibold leading-tight tracking-tight text-white">
-        {brand === "unknown" ? "No product recognised" : `${brand} isn’t listed.`}
-      </h2>
-      <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-        {brand === "unknown"
-          ? "Try again with the product filling more of the frame, in good light."
-          : `${brand} is not tokenized, so there is no stock to buy. Nothing is hidden here — no token, no price.`}
-      </p>
-
-      {closest ? (
-        <div className="mt-4 border-t border-chrome pt-4">
-          <p className="text-sm leading-relaxed text-zinc-300">
-            Closest listed company:{" "}
-            <strong className="font-semibold text-white">
-              {closest.company}
-            </strong>{" "}
-            ({closest.usTicker})
-          </p>
-          {closest.card ? (
-            /*
-             * A sticker, not a panel — the same rule the main card follows:
-             * a live price is always printed on paper. PriceRow's ink colours
-             * are only legible there (ink-2 on the dark ground is 2.7:1).
-             */
-            <div className="sticker mt-4 p-3.5">
-              <PriceRow card={closest.card} />
-            </div>
-          ) : (
-            <p className="mt-3 text-xs text-zinc-400">
-              Live price unavailable right now.
-            </p>
-          )}
-          {onPickClosest ? (
-            <button
-              type="button"
-              onClick={() => onPickClosest(closest)}
-              className="mt-4 w-full rounded-md bg-bracket px-4 py-3 text-sm font-semibold text-ink transition active:scale-[0.99]"
-            >
-              Show {closest.brand} instead
-            </button>
-          ) : null}
-          <p className="hud mt-3 text-zinc-400">Data by Coingecko API</p>
-        </div>
-      ) : (
-        <p className="mt-4 text-sm leading-relaxed text-zinc-400">
-          No same-category company is in the listed set either.
+    <section className="w-full text-left">
+      <CardTab ticker="Not listed" colour="var(--lilac)" />
+      <div className="bg-paper p-5 shadow-[0_18px_40px_-24px_rgba(0,0,0,.9)]">
+        <h2 className="text-[23px] font-medium leading-[1.1] tracking-[-0.02em] text-ink">
+          {brand === "unknown"
+            ? "No product recognised"
+            : `${brand} isn’t listed.`}
+        </h2>
+        <p className="prose-serif mt-2.5 text-[16px] leading-relaxed text-ink">
+          {brand === "unknown"
+            ? "Try again with the product filling more of the frame, in good light."
+            : `${brand} is not tokenized, so there is no stock to buy. Nothing is hidden here — no token, no price.`}
         </p>
-      )}
+
+        {closest ? (
+          <>
+            <div className="tape-ink mt-5 h-px w-full" aria-hidden />
+            <p className="mt-4 text-[15px] leading-relaxed text-ink">
+              Closest listed company:{" "}
+              <strong className="font-semibold">{closest.company}</strong> (
+              {closest.usTicker})
+            </p>
+            {closest.card ? (
+              <div className="mt-4 border border-dashed border-black/25 p-4">
+                <PriceRow card={closest.card} />
+              </div>
+            ) : (
+              <p className="hud mt-3 text-muted">
+                Live price unavailable right now
+              </p>
+            )}
+            {onPickClosest ? (
+              <button
+                type="button"
+                onClick={() => onPickClosest(closest)}
+                className="action on-paper mt-5 w-full px-4 py-3.5 text-[15px] font-medium"
+              >
+                Show {closest.brand} instead
+              </button>
+            ) : null}
+            <p className="hud mt-4 text-muted">Data by Coingecko API</p>
+          </>
+        ) : (
+          <p className="prose-serif mt-4 text-[16px] leading-relaxed text-ink">
+            No same-category company is in the listed set either.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

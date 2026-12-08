@@ -228,19 +228,19 @@ export default function BuyButton({ card }: { card: Card }) {
     const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/own/${card.usTicker}`;
     const shareText = `I own a piece of ${card.brand}. Get yours →`;
     return (
-      <div className="mt-4 rounded-md border border-ink/15 p-4">
-        <p className="text-sm font-semibold text-ink">
+      <div className="mt-5 border border-dashed border-black/25 p-4">
+        <p className="text-[17px] font-medium tracking-[-0.02em] text-ink">
           You own {tokensOut !== null ? tokensOut.toFixed(6) : "—"}{" "}
           {card.xStockSymbol}
         </p>
-        <p className="hud mt-1.5 text-ink-2">
+        <p className="hud mt-2 text-muted">
           Bought for {inr.format(AMOUNT_INR)} from {short}
         </p>
         <a
           href={`https://solscan.io/tx/${txid}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="hud mt-3 inline-block break-all text-ink underline underline-offset-4"
+          className="mt-3 inline-block break-all text-[14px] font-medium text-link underline underline-offset-4"
         >
           View on Solscan ↗
         </a>
@@ -255,11 +255,11 @@ export default function BuyButton({ card }: { card: Card }) {
           )}&url=${encodeURIComponent(shareUrl)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 block w-full rounded-md bg-ink px-4 py-3 text-center text-sm font-semibold text-paper transition active:scale-[0.99]"
+          className="action-ink on-paper mt-4 block w-full px-4 py-3.5 text-center text-[15px] font-medium"
         >
           Share as a Blink on X
         </a>
-        <p className="hud mt-2.5 break-all text-ink-2">{shareUrl}</p>
+        <p className="hud mt-3 break-all text-muted">{shareUrl}</p>
       </div>
     );
   }
@@ -272,7 +272,7 @@ export default function BuyButton({ card }: { card: Card }) {
         type="button"
         onClick={onTap}
         disabled={busy}
-        className="w-full rounded-md bg-ink px-4 py-4 text-base font-semibold text-paper transition active:scale-[0.99] disabled:opacity-60"
+        className="action on-paper w-full px-4 py-4 text-[16px] font-medium tracking-[-0.01em] disabled:opacity-60"
       >
         {pending
           ? "Connecting your wallet…"
@@ -284,7 +284,7 @@ export default function BuyButton({ card }: { card: Card }) {
       </button>
 
       {connected && publicKey ? (
-        <div className="hud mt-2.5 flex items-center justify-between text-ink-2">
+        <div className="hud mt-3 flex items-center justify-between text-muted">
           <span>
             {wallet?.adapter.name ?? "Wallet"} · {short}
           </span>
@@ -297,13 +297,13 @@ export default function BuyButton({ card }: { card: Card }) {
           </button>
         </div>
       ) : (
-        <p className="hud mt-2.5 text-ink-2">
+        <p className="hud mt-3 text-muted">
           One tap connects your wallet and builds the swap
         </p>
       )}
 
       {phase === "error" && error ? (
-        <p className="mt-3 rounded-md bg-rose-900/10 p-3 text-xs leading-relaxed text-rose-800">
+        <p className="prose-serif mt-3 p-3 text-[14px] leading-relaxed" style={{ background: "var(--down-bg)", color: "var(--down-ink)" }}>
           {error}
         </p>
       ) : null}

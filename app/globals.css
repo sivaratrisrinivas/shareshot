@@ -1,139 +1,156 @@
 @import "tailwindcss";
 
 /*
- * VOICE: an instrument, not a toy — precise, quiet, black-bodied.
- * IDEA: the viewfinder. Corner brackets frame what you point at, and the
- *       numbers read out in mono the way a camera reads out its settings.
- * PICTURE: the result card lands on the product photo like a price sticker.
- * COLOUR: black chrome ground, one amber signal light, paper-white sticker.
- * TYPE: Geist Mono for readouts, Geist Sans for prose.
+ * Shareshot, in the taste of fal.ai — see taste/fal-ai/index.html for the full
+ * canvas: the measured values, the rules, and every element at real size.
+ *
+ * Feels:  confident and engineered, a bronze room with one electric accent and
+ *         hard little corners; data always lands on paper, under a dashed rule.
+ *
+ * The rules this file enforces, from that canvas:
+ *   - Bronze #403700 ground; cyan #99edff is the ONLY ink used on it
+ *   - Neon #adff00 fills the primary action and nothing else, always with black
+ *     on it — never white, and it never appears twice on one screen
+ *   - Cyan is never on white (1.99:1). On a paper band the accent is blue
+ *     #115ef3 (5.36:1), which is what the shared pages use
+ *   - Radii stay hard: 2px on controls, 4px on cards; circles only on dots
+ *   - Hairlines are 1px dashed, never solid; images are framed by one
+ *   - Type: 500 display at -0.02em, a serif for prose, 9px mono for readouts
  */
 
 :root {
-  /* Matches the themeColor in layout.tsx, so the phone's chrome lines up. */
-  --background: #0b0b0f;
-  --foreground: #ededed;
+  /* --- ground and paper ------------------------------------------------- */
+  --ground: #403700;      /* the bronze the capture and result screens sit on */
+  --raise: #4a4000;       /* a panel lifted off the bronze */
+  --paper: #ffffff;       /* every card that carries data */
+  --ink: #000000;         /* text on paper */
+  --muted: #6b6b6b;       /* captions on paper (5.33:1) */
+  --hair: #e5ece7;        /* the pale hairline inside cards */
 
-  /* Camera body: the ground and the hairlines drawn on it. */
-  --chrome: #26262c;
-  /* One signal light. Used for brackets, capture and anything "live". */
-  --bracket: #f5a524;
-  /* The sticker: paper stock, and the ink printed on it. */
-  --paper: #faf8f4;
-  --ink: #101013;
-  --ink-2: #56565f;
+  /* --- ink on the bronze ------------------------------------------------ */
+  --signal: #99edff;      /* display type and every readout on bronze (9.02:1) */
+  --signal-soft: rgba(153, 237, 255, 0.72);
+
+  /* --- the one action colour -------------------------------------------- */
+  --action: #adff00;      /* primary action, black on it (17.08:1) */
+  --action-hot: #c4ff3d;  /* its hover */
+
+  /* --- supporting tints, as fal uses them -------------------------------- */
+  --lilac: #d5bbff;
+  --link: #115ef3;        /* the accent when it has to sit on paper */
+  --dash: rgba(255, 255, 255, 0.55);   /* the dashed hairline on bronze */
+  --dash-ink: rgba(0, 0, 0, 0.28);     /* the same rule on paper */
+
+  /* --- status, app-only (fal has no equivalent) ------------------------- */
+  --up-bg: #c8f7a0; --up-ink: #123a00;
+  --down-bg: #ffd0d0; --down-ink: #7a0d1a;
+  --alarm: #ec0648;    /* a hard red rule, never used as text */
 
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-chrome: var(--chrome);
-  --color-bracket: var(--bracket);
+  --color-ground: var(--ground);
+  --color-raise: var(--raise);
   --color-paper: var(--paper);
   --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-hair: var(--hair);
+  --color-signal: var(--signal);
+  --color-signalsof: var(--signal-soft);
+  --color-action: var(--action);
+  --color-actionhot: var(--action-hot);
+  --color-lilac: var(--lilac);
+  --color-link: var(--link);
+  --color-up-bg: var(--up-bg);
+  --color-up-ink: var(--up-ink);
+  --color-down-bg: var(--down-bg);
+  --color-down-ink: var(--down-ink);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-  /* The sticker is rotated a degree or two; never let that scroll sideways. */
-  overflow-x: clip;
+  background: var(--ground);
+  color: var(--signal);
+  font-family: var(--font-display), "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The serif, for the one line a person actually reads: the "what if". */
+.prose-serif {
+  font-family: var(--font-body), Georgia, serif;
 }
 
 /*
- * Corner brackets: the app's chrome.
- *
- * Eight gradient slivers, two per corner, drawn as backgrounds — so a frame is
- * one class on any box, with no extra markup, no SVG and no fixed size. It
- * hugs whatever it is put on, which is what makes it read as a viewfinder for
- * the photo rather than a border around the page.
+ * Readout: the small mono label a camera or a terminal would print. Used for
+ * the credit line, the market badge and every caption on the bronze.
  */
-.vf {
-  --bracket-len: 22px;
-  --bracket-wt: 2px;
-  background-image:
-    linear-gradient(var(--bracket), var(--bracket)),
-    linear-gradient(var(--bracket), var(--bracket)),
-    linear-gradient(var(--bracket), var(--bracket)),
-    linear-gradient(var(--bracket), var(--bracket)),
-    linear-gradient(var(--bracket), var(--bracket)),
-    linear-gradient(var(--bracket), var(--bracket)),
-    linear-gradient(var(--bracket), var(--bracket)),
-    linear-gradient(var(--bracket), var(--bracket));
-  background-repeat: no-repeat;
-  background-size:
-    var(--bracket-len) var(--bracket-wt),
-    var(--bracket-wt) var(--bracket-len),
-    var(--bracket-len) var(--bracket-wt),
-    var(--bracket-wt) var(--bracket-len),
-    var(--bracket-len) var(--bracket-wt),
-    var(--bracket-wt) var(--bracket-len),
-    var(--bracket-len) var(--bracket-wt),
-    var(--bracket-wt) var(--bracket-len);
-  background-position:
-    left top,
-    left top,
-    right top,
-    right top,
-    left bottom,
-    left bottom,
-    right bottom,
-    right bottom;
-}
-
-/*
- * Small frames (the wordmark): the 22px default would overlap itself on a box
- * this size and read as a solid border rather than four corners.
- */
-.vf-sm {
-  --bracket-len: 9px;
-  --bracket-wt: 1.5px;
-}
-
-/* Readouts. Mono, spaced, small — the numbers a camera prints in the frame. */
 .hud {
-  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
-  font-size: 10px;
-  letter-spacing: 0.16em;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 9px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 /*
- * The price sticker.
- *
- * Sits on the product photo at a slight angle, the way a shop sticker sits on
- * the thing it prices. One motion: it lands. Off under reduced-motion.
+ * The dashed hairline. Drawn as a background so it can sit on any box at 1px
+ * without a wrapper, and so its dashes are regular rather than font-dependent.
  */
-.sticker {
-  background: var(--paper);
-  color: var(--ink);
-  border-radius: 4px;
-  transform: rotate(-1.1deg);
-  box-shadow:
-    0 24px 48px -22px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 255, 255, 0.5) inset;
-  animation: sticker-in 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+.tape {
+  background-image: repeating-linear-gradient(
+    to right, var(--dash) 0 3px, transparent 3px 9px
+  );
+  background-size: 100% 1px;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+.tape-ink {
+  background-image: repeating-linear-gradient(
+    to right, var(--dash-ink) 0 3px, transparent 3px 9px
+  );
 }
 
-@keyframes sticker-in {
-  from {
-    transform: rotate(-3.6deg) translateY(-10px) scale(1.015);
-    opacity: 0.35;
-  }
-  to {
-    transform: rotate(-1.1deg);
-    opacity: 1;
-  }
+/*
+ * The rail: one hairline of colour down the left edge, cut into three unequal
+ * lengths (6 : 2.6 : 2). The hero's signature, and the only place lilac and
+ * blue appear in the app's chrome.
+ */
+.rail {
+  display: grid;
+  grid-template-rows: 6fr 2.6fr 2fr;
+  width: 7px;
 }
+.rail i { display: block; }
+
+/* The primary action. Black on neon — the contrast is the point. */
+.action {
+  background: var(--action);
+  color: var(--ink);
+  border-radius: 2px;
+  transition: background-color 100ms cubic-bezier(.25,.46,.45,.94);
+}
+.action:hover:not(:disabled) { background: var(--action-hot); }
+.action:active:not(:disabled) { transform: translateY(1px); }
+.action:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+
+/* Secondary on paper: ink fill, which is what fal's third button does. */
+.action-ink {
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 2px;
+  transition: background-color 100ms cubic-bezier(.25,.46,.45,.94);
+}
+.action-ink:hover:not(:disabled) { background: #2a2a2a; }
+.action-ink:active:not(:disabled) { transform: translateY(1px); }
+.action-ink:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* On paper, focus has to be visible against white. */
+.on-paper:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sticker {
-    animation: none;
-  }
+  .action, .action-ink { transition: none; }
+  .action:active:not(:disabled), .action-ink:active:not(:disabled) { transform: none; }
 }

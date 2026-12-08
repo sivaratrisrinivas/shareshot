@@ -273,7 +273,7 @@ export default function BuyButton({ card }: { card: Card }) {
         type="button"
         onClick={onTap}
         disabled={busy}
-        className="action mt-10 w-full px-5 py-4 text-[16px] disabled:opacity-50"
+        className="action mt-6 w-full px-5 py-4 text-[16px] disabled:opacity-50 lg:mt-10"
       >
         {pending
           ? "Connecting your wallet…"

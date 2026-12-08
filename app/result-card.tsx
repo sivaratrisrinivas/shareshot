@@ -67,8 +67,8 @@ function Price({ card }: { card: Card }) {
       >
         {money(card.price.inr)}
       </div>
-      <div className="shimmer mt-5" aria-hidden />
-      <p className="caption mt-4">
+      <div className="shimmer mt-3" aria-hidden />
+      <p className="caption mt-3">
         {card.price.usd !== null ? `$${card.price.usd.toFixed(2)} · ` : ""}1{" "}
         {card.xStockSymbol}
         {card.price.asOf ? ` · ${ago(card.price.asOf)}` : ""}
@@ -106,22 +106,24 @@ export function ResultCard({
         <h2 className="text-[20px] font-medium leading-tight tracking-[-0.01em] text-ink">
           {brand}
         </h2>
-        <p className="caption mt-1.5">
+        <p className="caption mt-1">
           {card.company} · {card.usTicker} · identified as{" "}
           {product || "a product"} ({Math.round(confidence * 100)}%)
         </p>
 
         {/* The one focal thing. */}
-        <div className="mt-10">
+        <div className="mt-5 lg:mt-10">
           <Price card={card} />
         </div>
+
+        <BuyButton card={card} />
 
         {/*
           The "what if". The brief's section 5 wording, which deliberately omits
           the product noun — the vision model returns literal descriptions that
           read as broken grammar when dropped into this sentence.
         */}
-        <p className="mt-10 text-[15px] leading-[1.5] text-ink2">
+        <p className="mt-6 text-[15px] leading-[1.5] text-ink2 lg:mt-10">
           {whatIf.now === null ? (
             <>
               A year of price history is not available for {card.brand}, so the
@@ -155,7 +157,7 @@ export function ResultCard({
           </p>
         ) : null}
 
-        <BuyButton card={card} />
+
 
       </section>
     );

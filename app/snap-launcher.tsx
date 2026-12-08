@@ -101,7 +101,7 @@ export default function SnapLauncher() {
         so the screen keeps its promise at both widths: one object on the left,
         the answer on the right.
       */}
-      <div className="flex flex-col items-center gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
+      <div className="flex flex-col items-center gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
         <div className="flex w-full flex-col items-center">
           {phase === "done" && result ? (
             /*
@@ -119,7 +119,7 @@ export default function SnapLauncher() {
               <img
                 src={preview!}
                 alt={`The product you snapped: ${alt}`}
-                className="max-h-[34vh] w-auto max-w-full rounded-2xl object-contain lg:max-h-[46vh]"
+                className="max-h-[20vh] w-auto max-w-full rounded-2xl object-contain sm:max-h-[26vh] lg:max-h-[46vh]"
               />
               <span className="orb" style={{ "--orb": "64px" } as React.CSSProperties}>
                 <span className="orb-halo" aria-hidden />

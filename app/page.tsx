@@ -43,7 +43,7 @@ async function MarketLine() {
 
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center px-6 pb-10 pt-8">
+    <main className="flex flex-1 flex-col items-center px-6 pb-8 pt-6">
       <div className="flex w-full max-w-md flex-1 flex-col sm:max-w-lg md:max-w-2xl lg:max-w-[1024px]">
         {/*
           The wordmark is the only thing at the top, and there is nothing else

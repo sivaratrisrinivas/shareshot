@@ -1,94 +1,98 @@
 @import "tailwindcss";
 
 /*
- * Shareshot, in the taste of fal.ai — see taste/fal-ai/index.html for the full
- * canvas: the measured values, the rules, and every element at real size.
+ * Shareshot, in the taste of Instagram — see taste/instagram/index.html for the
+ * full canvas: the measured values, the rules, and every element at real size.
  *
- * Feels:  confident and engineered, a bronze room with one electric accent and
- *         hard little corners; data always lands on paper, under a dashed rule.
+ * Feels:  weightless and confident. A white page with no boxes, where one
+ *         gradient carries all the feeling and everything else is a hairline,
+ *         a fill, or air.
  *
  * The rules this file enforces, from that canvas:
- *   - Bronze #403700 ground; cyan #99edff is the ONLY ink used on it
- *   - Neon #adff00 fills the primary action and nothing else, always with black
- *     on it — never white, and it never appears twice on one screen
- *   - Cyan is never on white (1.99:1). On a paper band the accent is blue
- *     #115ef3 (5.36:1), which is what the shared pages use
- *   - Radii stay hard: 2px on controls, 4px on cards; circles only on dots
- *   - Hairlines are 1px dashed, never solid; images are framed by one
- *   - Type: 500 display at -0.02em, a serif for prose, 9px mono for readouts
+ *   - Ground is pure white — no cards, no shadows, no tinted page. A raised
+ *     block is #f4f4f5, never a border; hairlines separate, they don't outline.
+ *   - One gradient, #fb724b -> #ff0069 -> #d300c5, used at CONTAINER size (a
+ *     mark, a progress bar, a ring). Never as a text fill: it measures 2.76:1
+ *     at its head and fails as text.
+ *   - Action is one filled pill: #4a5df9, white on it (4.97:1), radius 22px,
+ *     centred, weight 600. Secondary is #f3f4f5 with no border at all.
+ *   - Ink #111112 / body #28292b / soft #686a6e (5.42:1 on white). Never grey
+ *     below #686a6e for text.
+ *   - Motion: transform 200ms cubic-bezier(.04,0,0,1); colour 200ms
+ *     cubic-bezier(0,.1,.4,1). Nothing moves more than a press.
  */
 
 :root {
-  /* --- ground and paper ------------------------------------------------- */
-  --ground: #403700;      /* the bronze the capture and result screens sit on */
-  --raise: #4a4000;       /* a panel lifted off the bronze */
-  --paper: #ffffff;       /* every card that carries data */
-  --ink: #000000;         /* text on paper */
-  --muted: #6b6b6b;       /* captions on paper (5.33:1) */
-  --hair: #e5ece7;        /* the pale hairline inside cards */
+  /* --- ground: there is only white --------------------------------------- */
+  --ground: #ffffff;
+  --raise: #f4f4f5;     /* a tinted block on white, used instead of a border */
+  --field: #f3f4f5;     /* inputs and the secondary action */
 
-  /* --- ink on the bronze ------------------------------------------------ */
-  --signal: #99edff;      /* display type and every readout on bronze (9.02:1) */
-  --signal-soft: rgba(153, 237, 255, 0.72);
+  /* --- ink --------------------------------------------------------------- */
+  --ink: #111112;       /* headings, primary text — 18.9:1 */
+  --ink-2: #28292b;     /* body — 14.6:1 */
+  --soft: #686a6e;      /* captions, field labels — 5.42:1 */
+  --soft-2: #737373;    /* the credit line and footer odds — 4.74:1 */
 
-  /* --- the one action colour -------------------------------------------- */
-  --action: #adff00;      /* primary action, black on it (17.08:1) */
-  --action-hot: #c4ff3d;  /* its hover */
+  /* --- lines: separators, never outlines --------------------------------- */
+  --line: #d1d3d5;
+  --line-2: #e0e2e4;
 
-  /* --- supporting tints, as fal uses them -------------------------------- */
-  --lilac: #d5bbff;
-  --link: #115ef3;        /* the accent when it has to sit on paper */
-  --dash: rgba(255, 255, 255, 0.55);   /* the dashed hairline on bronze */
-  --dash-ink: rgba(0, 0, 0, 0.28);     /* the same rule on paper */
+  /* --- the action -------------------------------------------------------- */
+  --pill: #4a5df9;      /* white on it is 4.97:1 */
+  --pill-hot: #3f51e8;  /* its hover */
+  --blue: #0064e0;      /* links and the quiet action, on white */
 
-  /* --- status, app-only (fal has no equivalent) ------------------------- */
-  --up-bg: #c8f7a0; --up-ink: #123a00;
-  --down-bg: #ffd0d0; --down-ink: #7a0d1a;
-  --alarm: #ec0648;    /* a hard red rule, never used as text */
+  /* --- the one gradient -------------------------------------------------- */
+  --g1: #fb724b;
+  --g2: #ff0069;
+  --g3: #d300c5;
 
-  color-scheme: dark;
+  /* --- status: the only place red/green appear --------------------------- */
+  --up: #1a7f37;
+  --down: #c00023;
+
+  --radius: 12px;       /* fields and blocks */
+  --radius-pill: 22px;  /* every action */
+
+  color-scheme: light;
 }
 
 @theme inline {
   --color-ground: var(--ground);
   --color-raise: var(--raise);
-  --color-paper: var(--paper);
+  --color-field: var(--field);
   --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-hair: var(--hair);
-  --color-signal: var(--signal);
-  --color-signalsof: var(--signal-soft);
-  --color-action: var(--action);
-  --color-actionhot: var(--action-hot);
-  --color-lilac: var(--lilac);
-  --color-link: var(--link);
-  --color-up-bg: var(--up-bg);
-  --color-up-ink: var(--up-ink);
-  --color-down-bg: var(--down-bg);
-  --color-down-ink: var(--down-ink);
-  --font-display: var(--font-display);
-  --font-body: var(--font-body);
+  --color-ink2: var(--ink-2);
+  --color-soft: var(--soft);
+  --color-soft2: var(--soft-2);
+  --color-line: var(--line);
+  --color-line2: var(--line-2);
+  --color-pill: var(--pill);
+  --color-blue: var(--blue);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 }
 
 body {
   background: var(--ground);
-  color: var(--signal);
-  font-family: var(--font-display), "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-sans), -apple-system, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 /*
- * Web, not just a phone in a desktop browser.
- * Tailwind v4's preflight gives buttons `border: 0` and never sets a cursor, so
- * every action here rendered with an arrow cursor on a desktop pointer. Nothing
- * in this app should ever offer a text-selection cursor — copy is selectable,
- * controls are controls.
+ * Controls are controls. Tailwind v4's preflight sets `border: 0` on buttons
+ * and never sets a cursor, so without this every action shows an arrow cursor
+ * on a desktop pointer.
  */
 button,
 [role="button"],
 .action,
-.action-ink {
+.action-quiet {
   cursor: pointer;
 }
 button:disabled,
@@ -96,79 +100,75 @@ button:disabled,
   cursor: not-allowed;
 }
 
-/* The serif, for the one line a person actually reads: the "what if". */
-.prose-serif {
-  font-family: var(--font-body), Georgia, serif;
+/*
+ * Form controls do not inherit font-family. This is easy to miss: it is why a
+ * <button> with no font declared silently renders in Arial.
+ */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
 }
 
-/*
- * Readout: the small mono label a camera or a terminal would print. Used for
- * the credit line, the market badge and every caption on the bronze.
- */
+/* Readout: the small mono label, used for the credit line only. */
 .hud {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 9px;
-  line-height: 1.5;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-mono), ui-monospace, "SF Mono", monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
 }
 
-/*
- * The dashed hairline. Drawn as a background so it can sit on any box at 1px
- * without a wrapper, and so its dashes are regular rather than font-dependent.
- */
-.tape {
-  background-image: repeating-linear-gradient(
-    to right, var(--dash) 0 3px, transparent 3px 9px
-  );
-  background-size: 100% 1px;
-  background-position: 0 0;
-  background-repeat: no-repeat;
-}
-.tape-ink {
-  background-image: repeating-linear-gradient(
-    to right, var(--dash-ink) 0 3px, transparent 3px 9px
-  );
+/* The one gradient, as a container. Used on the mark and a progress bar. */
+.brand-gradient {
+  background: linear-gradient(135deg, var(--g1), var(--g2), var(--g3));
 }
 
-/*
- * The rail: one hairline of colour down the left edge, cut into three unequal
- * lengths (6 : 2.6 : 2). The hero's signature, and the only place lilac and
- * blue appear in the app's chrome.
- */
-.rail {
-  display: grid;
-  grid-template-rows: 6fr 2.6fr 2fr;
-  width: 7px;
-}
-.rail i { display: block; }
-
-/* The primary action. Black on neon — the contrast is the point. */
+/* The primary action: a filled pill. Nothing in this app is outlined. */
 .action {
-  background: var(--action);
+  background: var(--pill);
+  color: #fff;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  transition: transform 200ms cubic-bezier(0.04, 0, 0, 1),
+    background-color 200ms cubic-bezier(0, 0.1, 0.4, 1);
+}
+.action:hover:not(:disabled) { background: var(--pill-hot); }
+.action:active:not(:disabled) { transform: scale(0.985); }
+.action:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Secondary: a fill, never an outline. */
+.action-soft {
+  background: var(--field);
   color: var(--ink);
-  border-radius: 2px;
-  transition: background-color 100ms cubic-bezier(.25,.46,.45,.94);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  transition: background-color 200ms cubic-bezier(0, 0.1, 0.4, 1);
 }
-.action:hover:not(:disabled) { background: var(--action-hot); }
-.action:active:not(:disabled) { transform: translateY(1px); }
-.action:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+.action-soft:hover:not(:disabled) { background: #e9eaeb; }
+.action-soft:active:not(:disabled) { transform: scale(0.985); }
+.action-soft:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* Secondary on paper: ink fill, which is what fal's third button does. */
-.action-ink {
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 2px;
-  transition: background-color 100ms cubic-bezier(.25,.46,.45,.94);
+/* Quiet: the blue link-action. */
+.action-quiet {
+  color: var(--blue);
+  font-weight: 500;
+  transition: color 200ms cubic-bezier(0, 0.1, 0.4, 1);
 }
-.action-ink:hover:not(:disabled) { background: #2a2a2a; }
-.action-ink:active:not(:disabled) { transform: translateY(1px); }
-.action-ink:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.action-quiet:hover { color: #004fae; }
+.action-quiet:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 
-/* On paper, focus has to be visible against white. */
-.on-paper:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 2px; }
+/*
+ * A block that needs to read as raised uses a tint, not a border and not a
+ * shadow — the rule that keeps the page flat.
+ */
+.raised {
+  background: var(--raise);
+  border-radius: var(--radius);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .action, .action-ink { transition: none; }
-  .action:active:not(:disabled), .action-ink:active:not(:disabled) { transform: none; }
+  .action, .action-soft, .action-quiet { transition: none; }
+  .action:active:not(:disabled), .action-soft:active:not(:disabled) { transform: none; }
 }

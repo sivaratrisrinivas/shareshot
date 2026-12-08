@@ -1,35 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Inter_Tight, Fraunces, IBM_Plex_Mono } from "next/font/google";
+import { Inter, Roboto_Mono } from "next/font/google";
 import "./globals.css";
 import SolanaProvider from "./solana-provider";
 
 /**
- * The type is the taste's, not a default: see taste/fal-ai/index.html.
+ * The type is the taste's, not a default: see taste/instagram/index.html.
  *
- * fal.ai sets Focal Web (a grotesque), Focal Text (a serif for prose) and Hal
- * Timezone Mono. All three are licensed, so these are the closest open pairs
- * the canvas records as swaps:
- *   Focal Web       -> Inter Tight
- *   Focal Text      -> Fraunces
- *   Hal Timezone    -> IBM Plex Mono
+ * Instagram sets Instagram Sans (and Optimistic) for everything, and Optimistic
+ * Mono for meta. Both are licensed, so these are the closest open pairs the
+ * canvas records as swaps:
+ *   Instagram Sans / Optimistic -> Inter
+ *   Optimistic Mono             -> Roboto Mono
  */
-const display = Inter_Tight({
-  variable: "--font-display",
+const sans = Inter({
+  variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const body = Fraunces({
-  variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
-});
-
-const mono = IBM_Plex_Mono({
+const mono = Roboto_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400"],
 });
 
 export const metadata: Metadata = {
@@ -46,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#403700",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -54,10 +46,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${body.variable} ${mono.variable} h-full`}
-    >
+    <html lang="en" className={`${sans.variable} ${mono.variable} h-full`}>
       <body className="min-h-full flex flex-col">
         <SolanaProvider>{children}</SolanaProvider>
       </body>

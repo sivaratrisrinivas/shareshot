@@ -11,9 +11,9 @@
  * The ticker is validated against the curated table before anything renders, so
  * this page can only ever describe a real listed brand.
  *
- * In the taste this is a paper page, not a bronze one: a stranger may open this
- * link cold. The rules say cyan is never used on white (1.99:1), so the accent
- * here is blue #115ef3 (5.36:1) and the action is ink — fal's third button.
+ * In the taste this is the same white page as the app — no card, a gradient
+ * mark, a large wordmark, and one filled pill. It is a stranger's first look at
+ * the product, so it carries the identity rather than a form.
  */
 
 import type { Metadata } from "next";
@@ -60,50 +60,49 @@ export default async function OwnPage({ params }: PageProps<"/own/[ticker]">) {
   if (!brand) notFound();
 
   return (
-    <main className="flex flex-1 flex-col items-center bg-paper px-5 py-12 text-ink md:px-8">
-      <div className="w-full max-w-md lg:max-w-[760px]">
+    <main className="flex flex-1 flex-col items-center px-5 py-10 md:px-8">
+      <div className="w-full max-w-md lg:max-w-[720px]">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden
-            className="grid h-7 w-7 place-items-center rounded-[2px] bg-link text-[15px] font-semibold leading-none text-paper"
+            className="brand-gradient grid h-8 w-8 place-items-center rounded-[22px] text-[15px] font-semibold leading-none text-white"
           >
             S
           </span>
-          <span className="hud text-muted">Shareshot</span>
+          <span className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+            Shareshot
+          </span>
         </div>
 
-        <h1 className="mt-9 text-[36px] font-medium leading-[1.02] tracking-[-0.025em] lg:text-[46px]">
+        <h1 className="mt-9 text-[36px] font-normal leading-[1.14] tracking-[-0.02em] text-ink text-balance lg:text-[46px]">
           Own ₹50 of {brand.brand}
         </h1>
-        <p className="prose-serif mt-4 max-w-[52ch] text-[17px] leading-[1.55] lg:text-[19px]">
+        <p className="mt-5 max-w-[52ch] text-[17px] leading-[1.45] text-ink2 lg:text-[19px]">
           {brand.parentCompany} ({brand.usTicker}) as a tokenized stock on Solana,
           bought with USDC in one tap. Works any hour, even while Nasdaq is closed.
         </p>
 
-        <div className="tape-ink mt-7 h-px w-full" aria-hidden />
-
         <a
           href={`/api/actions/buy?ticker=${brand.usTicker}`}
-          className="action-ink on-paper mt-7 block w-full px-6 py-4 text-center text-[16px] font-medium lg:py-5 lg:text-[17px]"
+          className="action mt-8 block w-full px-6 py-5 text-center text-[17px]"
         >
           Open the buy action
         </a>
 
-        <p className="mt-4 text-[13px] leading-relaxed text-muted">
+        <p className="mt-4 text-[13px] leading-relaxed text-soft">
           Shared from X? Blink-aware clients open the buy flow directly. Otherwise
           this button shows the action metadata.
         </p>
 
         <Link
           href="/"
-          className="mt-9 inline-block text-[14px] font-medium text-link underline underline-offset-4"
+          className="action-quiet mt-8 inline-block text-[15px]"
         >
           Snap something you own →
         </Link>
 
-        <footer className="hud mt-12 flex items-center gap-3 text-muted">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-link" aria-hidden />
-          Data by Coingecko API
+        <footer className="mt-12 border-t border-line pt-4">
+          <p className="hud text-soft2">Data by Coingecko API</p>
         </footer>
       </div>
     </main>

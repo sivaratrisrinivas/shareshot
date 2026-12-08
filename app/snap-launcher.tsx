@@ -97,40 +97,30 @@ export default function SnapLauncher() {
       />
 
       {/*
-        The capture stage. Stacked on a phone; two columns on web, where the
-        photo gets a stage and the results get their own column beside it
-        instead of a narrow strip down the middle of a wide screen. The column
-        only splits at lg — below that a phone-width layout simply gets wider.
+        The stage. Stacked on a phone; on web the photo and the results sit side
+        by side. Both states keep one reserved height so nothing above the card
+        moves when a snap arrives.
       */}
-      <div className="flex flex-1 flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-8">
+      <div className="flex flex-1 flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-10">
         <div className="flex min-w-0 flex-col">
-          {/*
-            Both states get the same reserved height, so swapping one for the
-            other never shifts what is above the card.
-          */}
           {captured ? (
-            /*
-              The cut-out: dashed frame, caption above it. The caption sits
-              above rather than below because, on a phone, the result card is
-              pulled up over the photo's lower edge.
-            */
-            <figure className="grid h-[17rem] content-center border border-dashed border-white/55 p-3 md:h-[22rem] lg:h-[26rem]">
-              <figcaption className="hud mb-3 flex items-center justify-between gap-3 text-signal">
+            <figure className="flex h-[17rem] flex-col justify-center md:h-[22rem] lg:h-auto lg:justify-start">
+              <figcaption className="mb-4 flex items-center justify-between gap-3 text-[13px] text-soft">
                 <span className="truncate">{alt}</span>
                 {working ? (
-                  <span className="shrink-0 text-action">Reading…</span>
+                  <span className="shrink-0 font-medium text-pill">Reading…</span>
                 ) : null}
               </figcaption>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={preview!}
                 alt={`Selected product photo: ${alt}`}
-                className="mx-auto max-h-56 w-auto max-w-full md:max-h-[15rem] lg:max-h-[19rem]"
+                className="mx-auto max-h-56 w-auto max-w-full rounded-[var(--radius)] object-contain md:max-h-[15rem] lg:max-h-[19rem]"
               />
             </figure>
           ) : (
-            <div className="flex h-[17rem] flex-col items-center justify-center gap-6 border border-dashed border-white/40 px-5 py-10 md:h-[22rem] lg:h-[26rem]">
-              <p className="hud text-center text-signalsof">
+            <div className="raised flex h-[17rem] flex-col items-center justify-center gap-6 px-6 py-10 md:h-[22rem] lg:h-[20rem]">
+              <p className="text-center text-[15px] text-soft">
                 {working ? "Reading the label…" : "Point at something you own"}
               </p>
 
@@ -138,7 +128,7 @@ export default function SnapLauncher() {
                 type="button"
                 onClick={() => inputRef.current?.click()}
                 disabled={working}
-                className="action w-full max-w-sm px-6 py-5 text-[17px] font-medium tracking-[-0.01em] disabled:opacity-50"
+                className="action w-full max-w-sm px-6 py-5 text-[17px] disabled:opacity-50"
               >
                 {working ? "Reading the label…" : "Snap something you own"}
               </button>
@@ -152,15 +142,17 @@ export default function SnapLauncher() {
           ) : null}
 
           {phase === "error" ? (
-            <div className="mt-6 border border-dashed border-white/55 p-5">
-              <h2 className="hud text-action">That didn’t work</h2>
-              <p className="prose-serif mt-2 text-[15px] leading-relaxed text-signal">
+            <div className="raised mt-6 p-5">
+              <h2 className="text-[15px] font-semibold text-ink">
+                That didn’t work
+              </h2>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-soft">
                 {error}
               </p>
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="action-ink on-paper mt-4 w-full px-4 py-3 text-[14px] font-medium"
+                className="action-soft mt-4 w-full px-4 py-3.5 text-[15px]"
               >
                 Try another photo
               </button>
@@ -172,12 +164,7 @@ export default function SnapLauncher() {
         <div className="flex min-w-0 flex-col">
           {phase === "done" && result ? (
             <>
-              {/*
-                On a phone the card is pulled up over the photo's lower edge, so
-                it lands on the product; on web it sits beside it and the pull
-                would drag it out of the column.
-              */}
-              <div className={captured ? "-mt-5 lg:mt-0" : "mt-6 lg:mt-0"}>
+              <div className={captured ? "-mt-4 lg:mt-0" : "mt-6 lg:mt-0"}>
                 <ResultCard
                   brand={result.brand}
                   product={result.product}
@@ -191,16 +178,17 @@ export default function SnapLauncher() {
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="hud mx-auto mt-5 block w-fit text-action underline underline-offset-4 lg:mx-0"
+                className="action-quiet mt-6 w-fit text-[15px]"
               >
                 Snap something else
               </button>
             </>
           ) : (
-            <div className="hidden border border-dashed border-white/40 px-6 py-8 lg:block">
-              <p className="hud text-signalsof">Waiting for a snap</p>
-              <p className="prose-serif mt-2 text-[16px] leading-relaxed text-signalsof">
-                The card lands here — live price, the one-year line, and the buy.
+            <div className="hidden lg:block">
+              <p className="text-[15px] text-soft">Waiting for a snap</p>
+              <p className="mt-2 max-w-[38ch] text-[15px] leading-relaxed text-soft">
+                The result lands here — live price, the one-year line, and the
+                buy.
               </p>
             </div>
           )}

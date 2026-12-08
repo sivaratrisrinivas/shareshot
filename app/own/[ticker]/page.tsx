@@ -63,7 +63,7 @@ export default async function OwnPage({ params }: PageProps<"/own/[ticker]">) {
       <div className="w-full max-w-md lg:max-w-[720px]">
         <div className="flex items-center justify-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/mark.svg" alt="" width={22} height={22} />
+          <img src="/mark.png" alt="" width={22} height={22} />
           <span className="text-[15px] font-medium tracking-[-0.01em] text-ink">
             Shareshot
           </span>

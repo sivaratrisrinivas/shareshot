@@ -127,7 +127,7 @@ export default function SnapLauncher() {
                 <span className="orb-core" aria-hidden />
                 <span className="orb-face">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/mark.svg" alt="" width={24} height={24} />
+                  <img src="/mark.png" alt="" width={24} height={24} />
                 </span>
               </span>
               <span className="caption transition-colors group-hover:text-ink2">
@@ -156,7 +156,7 @@ export default function SnapLauncher() {
                     <span className="caption text-ink2">Reading…</span>
                   ) : (
                     /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src="/mark.svg" alt="" width={54} height={54} />
+                    <img src="/mark.png" alt="" width={54} height={54} />
                   )}
                 </span>
               </button>

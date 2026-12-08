@@ -34,6 +34,14 @@ export const metadata: Metadata = {
     description:
       "Snap a product you own. Own a piece of the company that made it, even while Nasdaq sleeps.",
     type: "website",
+    images: [{ url: "/blink-icon.png", width: 512, height: 512 }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Shareshot — Snap it, own it",
+    description:
+      "Snap a product you own. Own a piece of the company that made it, even while Nasdaq sleeps.",
+    images: ["/blink-icon.png"],
   },
 };
 

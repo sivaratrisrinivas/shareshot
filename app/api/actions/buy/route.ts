@@ -62,7 +62,7 @@ export async function GET(request: Request) {
   return Response.json(
     {
       type: "action",
-      icon: `${origin}/blink-icon.svg`,
+      icon: `${origin}/blink-icon.png`,
       title: `Own ₹${AMOUNT_INR} of ${brand.brand}`,
       description: [
         `${brand.brand} (${brand.parentCompany}, ${brand.usTicker}) as a tokenized stock on Solana.`,

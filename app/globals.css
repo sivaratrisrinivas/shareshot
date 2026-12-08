@@ -34,10 +34,10 @@
   --line-2: rgba(255, 255, 255, 0.16);
 
   /* --- the one iridescent object ---------------------------------------- */
-  --ir-1: #6ee7ff;  /* ice */
-  --ir-2: #a78bfa;  /* violet */
-  --ir-3: #f0abfc;  /* orchid */
-  --ir-4: #fcd34d;  /* gold */
+  --ir-1: #62d8f8;  /* ice    — measured off the mark, top-left bracket */
+  --ir-2: #9982fa;  /* violet — measured off the mark, mid sweep */
+  --ir-3: #f095f8;  /* orchid — measured off the mark, the iris */
+  --ir-4: #fdcc42;  /* gold   — measured off the mark, bottom-right bracket */
   /* loops back to --ir-1 so a conic gradient turns without a seam */
 
   /* --- action: solid, so the iridescence stays the only living thing ----- */

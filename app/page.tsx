@@ -12,7 +12,7 @@ import SnapLauncher from "./snap-launcher";
  * anywhere — that segment config was removed in Next 16.
  *
  * The copy is the brief's section 5 wording, verbatim. It is set at a readable
- * size rather than as a 9px readout, because it carries the demo's whole claim.
+ * size rather than as a 9px readout, because it carries the demo's claim.
  */
 async function MarketBadge() {
   await io();
@@ -37,10 +37,46 @@ async function MarketBadge() {
   );
 }
 
+/**
+ * The hero.
+ *
+ * The rail is the taste's signature: one hairline of colour down the left
+ * edge, cut 6 : 2.6 : 2. It is the only lilac and blue in the app's chrome,
+ * which is what makes it read as the same hand that made the reference.
+ *
+ * It sets larger on web, where it has the column to itself.
+ */
+function Hero() {
+  return (
+    <div className="flex gap-5">
+      <span className="rail mt-2 min-h-14 shrink-0 self-stretch" aria-hidden>
+        <i style={{ background: "var(--lilac)" }} />
+        <i style={{ background: "var(--paper)" }} />
+        <i style={{ background: "var(--link)" }} />
+      </span>
+
+      <div className="min-w-0">
+        <h1 className="text-[42px] font-medium leading-[0.95] tracking-[-0.025em] text-signal text-balance lg:text-[58px]">
+          Snap it, own it.
+        </h1>
+        <p className="prose-serif mt-5 max-w-[34ch] text-[17px] leading-[1.55] text-signal lg:text-[19px]">
+          Point your camera at anything you own, and own a slice of the company
+          that made it — as a tokenized stock on Solana.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center px-5 pb-12 pt-8">
-      <div className="flex w-full max-w-md flex-1 flex-col">
+    <main className="flex flex-1 flex-col items-center px-5 pb-10 pt-8 md:px-8">
+      {/*
+        The shell is phone-width through the small tablets, then opens out on
+        web: the hero keeps the left column and the capture stage gets the right
+        one, so the screen is a composition rather than a strip down the middle.
+      */}
+      <div className="flex w-full max-w-md flex-1 flex-col sm:max-w-lg md:max-w-2xl lg:max-w-[1080px]">
         <header className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2.5">
             {/* The mark: a chip of cyan on the bronze, upstream of the wordmark. */}
@@ -63,36 +99,26 @@ export default function Home() {
           </Suspense>
         </header>
 
-        <div className="mt-10 flex flex-1 flex-col">
-          {/*
-            The hero. The rail is the taste's signature: one hairline of colour
-            down the left edge, cut 6 : 2.6 : 2. It is the only lilac and blue
-            in the app's chrome, which is what makes it read as the same hand
-            that made the reference.
-          */}
-          <div className="flex gap-5">
-            <span className="rail mt-2 shrink-0 self-stretch" aria-hidden>
-              <i style={{ background: "var(--lilac)" }} />
-              <i style={{ background: "var(--paper)" }} />
-              <i style={{ background: "var(--link)" }} />
-            </span>
+        {/*
+          The stage. Stacked as a narrow strip on a phone; on web the container
+          opens to 1080px and the capture stage runs full width beneath the
+          hero, split into the photo and the results — so the card gets real
+          width instead of a strip down the middle of a wide screen.
 
-            <div className="min-w-0">
-              <h1 className="text-[42px] font-medium leading-[0.95] tracking-[-0.025em] text-signal text-balance">
-                Snap it, own it.
-              </h1>
-              <p className="prose-serif mt-5 max-w-[34ch] text-[17px] leading-[1.55] text-signal">
-                Point your camera at anything you own, and own a slice of the
-                company that made it — as a tokenized stock on Solana.
-              </p>
-            </div>
+          The hero sits above and left rather than beside the stage: beside it,
+          both would be squeezed below the width their type needs.
+        */}
+        <div className="mt-10 flex flex-1 flex-col">
+          <div className="lg:max-w-[640px]">
+            <Hero />
           </div>
 
-          <SnapLauncher />
-
-          <p className="hud mt-7 text-center text-signalsof">
-            Works 24/7 · even when Nasdaq is closed
-          </p>
+          <div className="mt-9 flex flex-1 flex-col lg:mt-14">
+            <SnapLauncher />
+            <p className="hud mt-7 text-center text-signalsof lg:text-left">
+              Works 24/7 · even when Nasdaq is closed
+            </p>
+          </div>
         </div>
 
         <footer className="mt-12">

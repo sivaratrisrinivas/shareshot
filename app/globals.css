@@ -78,6 +78,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Web, not just a phone in a desktop browser.
+ * Tailwind v4's preflight gives buttons `border: 0` and never sets a cursor, so
+ * every action here rendered with an arrow cursor on a desktop pointer. Nothing
+ * in this app should ever offer a text-selection cursor — copy is selectable,
+ * controls are controls.
+ */
+button,
+[role="button"],
+.action,
+.action-ink {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 /* The serif, for the one line a person actually reads: the "what if". */
 .prose-serif {
   font-family: var(--font-body), Georgia, serif;

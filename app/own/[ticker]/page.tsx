@@ -60,8 +60,8 @@ export default async function OwnPage({ params }: PageProps<"/own/[ticker]">) {
   if (!brand) notFound();
 
   return (
-    <main className="flex flex-1 flex-col items-center bg-paper px-5 py-12 text-ink">
-      <div className="w-full max-w-md">
+    <main className="flex flex-1 flex-col items-center bg-paper px-5 py-12 text-ink md:px-8">
+      <div className="w-full max-w-md lg:max-w-[760px]">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden
@@ -72,10 +72,10 @@ export default async function OwnPage({ params }: PageProps<"/own/[ticker]">) {
           <span className="hud text-muted">Shareshot</span>
         </div>
 
-        <h1 className="mt-9 text-[36px] font-medium leading-[1.02] tracking-[-0.025em]">
+        <h1 className="mt-9 text-[36px] font-medium leading-[1.02] tracking-[-0.025em] lg:text-[46px]">
           Own ₹50 of {brand.brand}
         </h1>
-        <p className="prose-serif mt-4 text-[17px] leading-[1.55]">
+        <p className="prose-serif mt-4 max-w-[52ch] text-[17px] leading-[1.55] lg:text-[19px]">
           {brand.parentCompany} ({brand.usTicker}) as a tokenized stock on Solana,
           bought with USDC in one tap. Works any hour, even while Nasdaq is closed.
         </p>
@@ -84,7 +84,7 @@ export default async function OwnPage({ params }: PageProps<"/own/[ticker]">) {
 
         <a
           href={`/api/actions/buy?ticker=${brand.usTicker}`}
-          className="action-ink on-paper mt-7 block w-full px-6 py-4 text-center text-[16px] font-medium"
+          className="action-ink on-paper mt-7 block w-full px-6 py-4 text-center text-[16px] font-medium lg:py-5 lg:text-[17px]"
         >
           Open the buy action
         </a>

@@ -82,10 +82,10 @@ export default function SnapLauncher() {
   }
 
   const working = phase === "working";
-  const captured = Boolean(preview && phase !== "idle");
+
 
   return (
-    <div className="mt-9 flex w-full flex-1 flex-col">
+    <div className="flex w-full flex-1 flex-col justify-center">
       <input
         ref={inputRef}
         type="file"
@@ -97,42 +97,75 @@ export default function SnapLauncher() {
       />
 
       {/*
-        The stage. Stacked on a phone; on web the photo and the results sit side
-        by side. Both states keep one reserved height so nothing above the card
-        moves when a snap arrives.
+        On web the answer needs a column beside the object rather than under it,
+        so the screen keeps its promise at both widths: one object on the left,
+        the answer on the right.
       */}
-      <div className="flex flex-1 flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-10">
-        <div className="flex min-w-0 flex-col">
-          {captured ? (
-            <figure className="flex h-[17rem] flex-col justify-center md:h-[22rem] lg:h-auto lg:justify-start">
-              <figcaption className="mb-4 flex items-center justify-between gap-3 text-[13px] text-soft">
-                <span className="truncate">{alt}</span>
-                {working ? (
-                  <span className="shrink-0 font-medium text-pill">Reading…</span>
-                ) : null}
-              </figcaption>
+      <div className="flex flex-col items-center gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
+        <div className="flex w-full flex-col items-center">
+          {phase === "done" && result ? (
+            /*
+              After a snap the object becomes the photo. The orb steps back to
+              64px so it is unmistakably no longer the focal thing — the photo
+              is, and it is the only image on the screen.
+            */
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="group flex flex-col items-center gap-5"
+              aria-label="Snap something else"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={preview!}
-                alt={`Selected product photo: ${alt}`}
-                className="mx-auto max-h-56 w-auto max-w-full rounded-[var(--radius)] object-contain md:max-h-[15rem] lg:max-h-[19rem]"
+                alt={`The product you snapped: ${alt}`}
+                className="max-h-[34vh] w-auto max-w-full rounded-2xl object-contain lg:max-h-[46vh]"
               />
-            </figure>
+              <span className="orb" style={{ "--orb": "64px" } as React.CSSProperties}>
+                <span className="orb-halo" aria-hidden />
+                <span className="orb-rim" aria-hidden />
+                <span className="orb-core" aria-hidden />
+                <span className="orb-face">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/mark.svg" alt="" width={24} height={24} />
+                </span>
+              </span>
+              <span className="caption transition-colors group-hover:text-ink2">
+                Snap something else
+              </span>
+            </button>
           ) : (
-            <div className="raised flex h-[17rem] flex-col items-center justify-center gap-6 px-6 py-10 md:h-[22rem] lg:h-[20rem]">
-              <p className="text-center text-[15px] text-soft">
-                {working ? "Reading the label…" : "Point at something you own"}
-              </p>
-
+            <>
+              {/*
+                The one object. It is the button, the progress state and the
+                empty state — one thing doing three jobs, which is why this
+                screen needs nothing else on it.
+              */}
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
                 disabled={working}
-                className="action w-full max-w-sm px-6 py-5 text-[17px] disabled:opacity-50"
+                className="orb"
+                aria-label="Snap something you own"
               >
-                {working ? "Reading the label…" : "Snap something you own"}
+                <span className="orb-halo" aria-hidden />
+                <span className="orb-rim" aria-hidden />
+                <span className="orb-core" aria-hidden />
+                <span className="orb-face">
+                  {working ? (
+                    <span className="caption text-ink2">Reading…</span>
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src="/mark.svg" alt="" width={54} height={54} />
+                  )}
+                </span>
               </button>
-            </div>
+
+              {/* Five words. The only instruction on the screen. */}
+              <p className="mt-8 text-[15px] font-medium text-ink">
+                {working ? "Reading the label…" : "Snap something you own"}
+              </p>
+            </>
           )}
 
           {working ? (
@@ -142,17 +175,12 @@ export default function SnapLauncher() {
           ) : null}
 
           {phase === "error" ? (
-            <div className="raised mt-6 p-5">
-              <h2 className="text-[15px] font-semibold text-ink">
-                That didn’t work
-              </h2>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-soft">
-                {error}
-              </p>
+            <div className="mt-9 w-full max-w-sm text-center">
+              <p className="text-[15px] leading-relaxed text-ink2">{error}</p>
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="action-soft mt-4 w-full px-4 py-3.5 text-[15px]"
+                className="action-ghost mt-5 w-full px-5 py-3.5 text-[15px]"
               >
                 Try another photo
               </button>
@@ -160,39 +188,19 @@ export default function SnapLauncher() {
           ) : null}
         </div>
 
-        {/* Where the results live: under the photo on a phone, beside it on web. */}
-        <div className="flex min-w-0 flex-col">
-          {phase === "done" && result ? (
-            <>
-              <div className={captured ? "-mt-4 lg:mt-0" : "mt-6 lg:mt-0"}>
-                <ResultCard
-                  brand={result.brand}
-                  product={result.product}
-                  confidence={result.confidence}
-                  reason={result.reason}
-                  card={result.card}
-                  closest={result.closest}
-                  onPickClosest={pickClosest}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="action-quiet mt-6 w-fit text-[15px]"
-              >
-                Snap something else
-              </button>
-            </>
-          ) : (
-            <div className="hidden lg:block">
-              <p className="text-[15px] text-soft">Waiting for a snap</p>
-              <p className="mt-2 max-w-[38ch] text-[15px] leading-relaxed text-soft">
-                The result lands here — live price, the one-year line, and the
-                buy.
-              </p>
-            </div>
-          )}
-        </div>
+        {/* The answer, when there is one. Nothing here until there is. */}
+        {phase === "done" && result ? (
+          <div className="w-full">
+            <ResultCard
+              brand={result.brand}
+              product={result.product}
+              confidence={result.confidence}
+              card={result.card}
+              closest={result.closest}
+              onPickClosest={pickClosest}
+            />
+          </div>
+        ) : null}
       </div>
     </div>
   );

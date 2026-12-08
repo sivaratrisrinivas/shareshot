@@ -4,19 +4,20 @@ import type { Card, Closest } from "@/lib/result";
 import BuyButton from "./buy-button";
 
 /**
- * The result card: what the user sees after a snap.
+ * The result: one number, and one thing to do about it.
  *
- * Two shapes come through here, per the brief's demo script:
- *   1. a listed brand -> company, live price and the "what if" line
- *   2. an unlisted brand -> an honest "isn't listed" line plus the closest
- *      same-category company, so the user never hits a dead end
+ * The strip-down, in order of what was removed:
+ *   - the identity block (mark + company + "AAPLX on Solana") -> one grey line
+ *   - the confidence sentence -> one grey line, shortened
+ *   - the bordered/raised panels around the peer and the sent state -> hairlines
+ *   - the 1y change, once a pill -> part of the meta line it belongs to
+ *   - the "what if" paragraphs -> two sentences, one of them grey
  *
- * Every number is rendered from the API response. When CoinGecko could not
- * supply a value the field reads "unavailable" — it is never shown as zero.
- *
- * In the taste: no card, no border, no shadow. The result is a header row (a
- * gradient mark and the company), a large price, the "what if" as body copy,
- * and one filled pill. It reads like a profile, not a receipt.
+ * What is left is a hierarchy with exactly one peak: the price. It is set at 64px
+ * against 12-15px for everything else, which is a 4x+ step — that scale gap IS
+ * the design. On this black ground the iridescent gradient is legible as text
+ * (the canvas measures its stops at 7.35-13.88:1), so the number wears it and
+ * becomes the living thing on the screen. Nothing else does.
  */
 
 const inr = new Intl.NumberFormat("en-IN", {
@@ -38,105 +39,45 @@ function ago(asOf: number | null): string {
   if (!asOf) return "";
   const mins = Math.round((Date.now() / 1000 - asOf) / 60);
   if (!Number.isFinite(mins) || mins < 0) return "";
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m ago`;
   const hrs = Math.round(mins / 60);
-  return hrs < 24 ? `${hrs} h ago` : `${Math.round(hrs / 24)} d ago`;
-}
-
-/** The header: a gradient mark with the initial, then who this is. */
-function Identity({ brand, company, ticker }: { brand: string; company: string; ticker: string }) {
-  return (
-    <div className="flex items-center gap-3.5">
-      <span
-        aria-hidden
-        className="brand-gradient grid h-11 w-11 shrink-0 place-items-center rounded-[22px] text-[17px] font-semibold leading-none text-white"
-      >
-        {brand.charAt(0).toUpperCase()}
-      </span>
-      <span className="min-w-0">
-        <b className="block text-[17px] font-semibold leading-tight text-ink">
-          {brand}
-        </b>
-        <span className="block truncate text-[13px] text-soft" title={`${company} · ${ticker}`}>
-          {company} · {ticker} on Solana
-        </span>
-      </span>
-    </div>
-  );
-}
-
-/** Live price block, shared by the main card and the fallback peer. */
-function PriceRow({ card }: { card: Card }) {
-  const up = (card.whatIf.changePct ?? 0) >= 0;
-  return (
-    <>
-      <div className="mt-6 text-[44px] font-normal leading-none tracking-[-0.02em] text-ink">
-        {money(card.price.inr)}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-soft">
-        <span>
-          {card.price.usd !== null ? `$${card.price.usd.toFixed(2)} · ` : ""}1{" "}
-          {card.xStockSymbol}
-          {card.price.asOf ? ` · ${ago(card.price.asOf)}` : ""}
-        </span>
-        {card.whatIf.changePct !== null ? (
-          <span
-            className="font-medium"
-            style={{ color: up ? "var(--up)" : "var(--down)" }}
-          >
-            {pct(card.whatIf.changePct)} 1y
-          </span>
-        ) : null}
-      </div>
-    </>
-  );
+  return hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`;
 }
 
 /**
- * The brief's "what if" line, plus the Bitcoin comparison.
+ * The price. The screen's one focal object.
  *
- * Deliberately does not insert the identified product into the sentence. The
- * vision model returns a literal description ("MacBook laptop keyboard"), which
- * read as broken grammar once dropped into "Your Rs 5,000 ___, put into Apple
- * stock". The brief's section 5 and the video script both word this line without
- * a product noun, so this follows them rather than the model's phrasing.
+ * 64px against 12-15px for the rest of the card. The gradient is the accent, and
+ * the shimmer hairline under it is the second and last motion on the screen.
  */
-function WhatIf({ card }: { card: Card }) {
-  const { whatIf } = card;
-  if (whatIf.now === null) {
-    return (
-      <p className="mt-6 text-[17px] leading-[1.45] text-ink2">
-        A year of price history is not available for {card.brand}, so the
-        &ldquo;what if&rdquo; comparison cannot be shown honestly.
-      </p>
-    );
-  }
-
+function Price({ card }: { card: Card }) {
+  const up = (card.whatIf.changePct ?? 0) >= 0;
   return (
-    <div className="mt-6">
-      <p className="text-[17px] leading-[1.45] text-ink2">
-        Your {money(whatIf.amountInr)}, put into {card.brand} stock a year ago,
-        would be{" "}
-        <strong className="font-semibold text-ink">{money(whatIf.now)}</strong>{" "}
-        today
-        {whatIf.btcNow !== null ? (
-          <>
+    <div>
+      <div
+        className="iris text-[clamp(44px,14vw,64px)] font-medium leading-[0.95] tracking-[-0.03em]"
+        style={{
+          backgroundImage:
+            "linear-gradient(100deg, var(--ir-1), var(--ir-2) 38%, var(--ir-3) 68%, var(--ir-4))",
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          color: "transparent",
+        }}
+      >
+        {money(card.price.inr)}
+      </div>
+      <div className="shimmer mt-5" aria-hidden />
+      <p className="caption mt-4">
+        {card.price.usd !== null ? `$${card.price.usd.toFixed(2)} · ` : ""}1{" "}
+        {card.xStockSymbol}
+        {card.price.asOf ? ` · ${ago(card.price.asOf)}` : ""}
+        {card.whatIf.changePct !== null ? (
+          <span style={{ color: up ? "var(--up)" : "var(--down)" }}>
             {" "}
-            (Bitcoin:{" "}
-            <strong className="font-semibold text-ink">
-              {money(whatIf.btcNow)}
-            </strong>
-            {whatIf.btcChangePct !== null ? (
-              <span className="text-soft"> {pct(whatIf.btcChangePct)}</span>
-            ) : null}
-            )
-          </>
+            · {pct(card.whatIf.changePct)} 1y
+          </span>
         ) : null}
-      </p>
-      <p className="mt-3 text-[13px] text-soft">
-        {whatIf.points} daily prices, 365 days ending today. Past performance is
-        not a forecast.
       </p>
     </div>
   );
@@ -146,7 +87,6 @@ export function ResultCard({
   brand,
   product,
   confidence,
-  reason,
   card,
   closest,
   onPickClosest,
@@ -154,89 +94,117 @@ export function ResultCard({
   brand: string;
   product: string;
   confidence: number;
-  reason: string;
   card: Card | null;
   closest: Closest | null;
   onPickClosest?: (c: Closest) => void;
 }) {
   if (card) {
+    const { whatIf } = card;
     return (
       <section className="w-full">
-        <Identity
-          brand={brand}
-          company={card.company}
-          ticker={card.usTicker}
-        />
-
-        <p className="mt-4 text-[13px] leading-relaxed text-soft">
-          Identified as {product || "a product"} ·{" "}
-          {Math.round(confidence * 100)}% confidence
-          {reason ? ` · ${reason}` : ""}
+        {/* Who this is, in one line. It identifies; it does not compete. */}
+        <h2 className="text-[20px] font-medium leading-tight tracking-[-0.01em] text-ink">
+          {brand}
+        </h2>
+        <p className="caption mt-1.5">
+          {card.company} · {card.usTicker} · identified as{" "}
+          {product || "a product"} ({Math.round(confidence * 100)}%)
         </p>
 
-        <PriceRow card={card} />
-        <WhatIf card={card} />
+        {/* The one focal thing. */}
+        <div className="mt-10">
+          <Price card={card} />
+        </div>
+
+        {/*
+          The "what if". The brief's section 5 wording, which deliberately omits
+          the product noun — the vision model returns literal descriptions that
+          read as broken grammar when dropped into this sentence.
+        */}
+        <p className="mt-10 text-[15px] leading-[1.5] text-ink2">
+          {whatIf.now === null ? (
+            <>
+              A year of price history is not available for {card.brand}, so the
+              &ldquo;what if&rdquo; cannot be shown honestly.
+            </>
+          ) : (
+            <>
+              Your {money(whatIf.amountInr)}, put into {card.brand} stock a year
+              ago, would be{" "}
+              <strong className="font-semibold text-ink">
+                {money(whatIf.now)}
+              </strong>{" "}
+              today
+              {whatIf.btcNow !== null ? (
+                <>
+                  {" "}
+                  (Bitcoin: {money(whatIf.btcNow)}
+                  {whatIf.btcChangePct !== null
+                    ? ` ${pct(whatIf.btcChangePct)}`
+                    : ""}
+                  )
+                </>
+              ) : null}
+            </>
+          )}
+        </p>
+        {whatIf.now !== null ? (
+          <p className="caption mt-3">
+            {whatIf.points} daily prices · 365 days · past performance is not a
+            forecast
+          </p>
+        ) : null}
+
         <BuyButton card={card} />
 
-        <p className="hud mt-6 border-t border-line pt-4 text-soft2">
-          Data by Coingecko API
-        </p>
       </section>
     );
   }
 
-  // Not tokenized: say so plainly, then offer the closest listed peer.
+  // Not tokenized: the honest answer, and one peer to go to instead.
+  const unknown = brand === "unknown";
   return (
     <section className="w-full">
-      <Identity
-        brand={brand === "unknown" ? "Unknown" : brand}
-        company={
-          brand === "unknown" ? "No product recognised" : "Not tokenized"
-        }
-        ticker="—"
-      />
-
-      <p className="mt-6 text-[17px] leading-[1.45] text-ink2">
-        {brand === "unknown"
+      <h2 className="text-[20px] font-medium leading-tight tracking-[-0.01em] text-ink">
+        {unknown ? "No product recognised" : `${brand} isn’t listed`}
+      </h2>
+      <p className="mt-6 text-[15px] leading-[1.5] text-ink2">
+        {unknown
           ? "Try again with the product filling more of the frame, in good light."
-          : `${brand} is not tokenized, so there is no stock to buy. Nothing is hidden here — no token, no price.`}
+          : "Not tokenized, so there is no stock to buy. Nothing is hidden here — no token, no price."}
       </p>
 
       {closest ? (
-        <div className="raised mt-6 p-5">
-          <p className="text-[15px] leading-relaxed text-ink2">
-            Closest listed company:{" "}
-            <strong className="font-semibold text-ink">{closest.company}</strong>{" "}
-            ({closest.usTicker})
-          </p>
-          {closest.card ? (
-            <div className="mt-4">
-              <PriceRow card={closest.card} />
-            </div>
-          ) : (
-            <p className="mt-2 text-[13px] text-soft">
-              Live price unavailable right now.
-            </p>
-          )}
+        <>
+          <div className="mt-10 border-t border-line pt-6">
+            <p className="caption">Closest listed company</p>
+            <h3 className="mt-2 text-[20px] font-medium leading-tight tracking-[-0.01em] text-ink">
+              {closest.company}
+            </h3>
+            {closest.card ? (
+              <div className="mt-6">
+                <Price card={closest.card} />
+              </div>
+            ) : (
+              <p className="caption mt-3">Live price unavailable right now</p>
+            )}
+          </div>
           {onPickClosest ? (
             <button
               type="button"
               onClick={() => onPickClosest(closest)}
-              className="action-soft mt-5 w-full px-4 py-3.5 text-[15px]"
+              className="action-ghost mt-8 w-full px-5 py-4 text-[15px]"
             >
               Show {closest.brand} instead
             </button>
           ) : null}
-        </div>
+        </>
       ) : (
-        <p className="mt-4 text-[15px] leading-relaxed text-soft">
+        <p className="caption mt-6">
           No same-category company is in the listed set either.
         </p>
       )}
 
-      <p className="hud mt-6 border-t border-line pt-4 text-soft2">
-        Data by Coingecko API
-      </p>
     </section>
   );
 }

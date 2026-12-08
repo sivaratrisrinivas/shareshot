@@ -17,7 +17,6 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LISTED_BRANDS } from "@/lib/tickers";
 
@@ -62,48 +61,42 @@ export default async function OwnPage({ params }: PageProps<"/own/[ticker]">) {
   return (
     <main className="flex flex-1 flex-col items-center px-5 py-10 md:px-8">
       <div className="w-full max-w-md lg:max-w-[720px]">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className="brand-gradient grid h-8 w-8 place-items-center rounded-[22px] text-[15px] font-semibold leading-none text-white"
-          >
-            S
-          </span>
-          <span className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+        <div className="flex items-center justify-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/mark.svg" alt="" width={22} height={22} />
+          <span className="text-[15px] font-medium tracking-[-0.01em] text-ink">
             Shareshot
           </span>
         </div>
 
-        <h1 className="mt-9 text-[36px] font-normal leading-[1.14] tracking-[-0.02em] text-ink text-balance lg:text-[46px]">
-          Own ₹50 of {brand.brand}
+        {/*
+          One object: the brand, at focal scale. It is the only large thing on
+          the page, so the eye has nowhere else to go.
+        */}
+        <h1 className="iris mt-16 text-center text-[52px] font-medium leading-[0.98] tracking-[-0.03em] lg:text-[68px]"
+            style={{
+              backgroundImage:
+                "linear-gradient(100deg, var(--ir-1), var(--ir-2) 38%, var(--ir-3) 68%, var(--ir-4))",
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              color: "transparent",
+            }}>
+          {brand.brand}
         </h1>
-        <p className="mt-5 max-w-[52ch] text-[17px] leading-[1.45] text-ink2 lg:text-[19px]">
-          {brand.parentCompany} ({brand.usTicker}) as a tokenized stock on Solana,
-          bought with USDC in one tap. Works any hour, even while Nasdaq is closed.
+        <p className="caption mt-5 text-center">
+          {brand.usTicker} on Solana · works any hour
         </p>
+
+        <div className="shimmer mt-12" aria-hidden />
 
         <a
           href={`/api/actions/buy?ticker=${brand.usTicker}`}
-          className="action mt-8 block w-full px-6 py-5 text-center text-[17px]"
+          className="action mt-12 block w-full px-6 py-5 text-center text-[17px]"
         >
-          Open the buy action
+          Own ₹50
         </a>
 
-        <p className="mt-4 text-[13px] leading-relaxed text-soft">
-          Shared from X? Blink-aware clients open the buy flow directly. Otherwise
-          this button shows the action metadata.
-        </p>
-
-        <Link
-          href="/"
-          className="action-quiet mt-8 inline-block text-[15px]"
-        >
-          Snap something you own →
-        </Link>
-
-        <footer className="mt-12 border-t border-line pt-4">
-          <p className="hud text-soft2">Data by Coingecko API</p>
-        </footer>
+        <p className="credit mt-14 text-center">Data by Coingecko API</p>
       </div>
     </main>
   );

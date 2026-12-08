@@ -1,75 +1,66 @@
 @import "tailwindcss";
 
 /*
- * Shareshot, in the taste of Instagram — see taste/instagram/index.html for the
- * full canvas: the measured values, the rules, and every element at real size.
+ * Shareshot — Jony Ive's restraint, with the lights on.
  *
- * Feels:  weightless and confident. A white page with no boxes, where one
- *         gradient carries all the feeling and everything else is a hairline,
- *         a fill, or air.
+ * The idea: Ive's discipline holds the STRUCTURE — one object per screen,
+ * hairlines instead of borders, everything measured, nothing decorative. Then
+ * exactly one thing on the screen is ALIVE. Not decorated: alive. A glass rim
+ * that turns, a halo that breathes, a hairline that shimmers. The craft is in
+ * the restraint; the acid is in the one object you cannot stop looking at.
  *
- * The rules this file enforces, from that canvas:
- *   - Ground is pure white — no cards, no shadows, no tinted page. A raised
- *     block is #f4f4f5, never a border; hairlines separate, they don't outline.
- *   - One gradient, #fb724b -> #ff0069 -> #d300c5, used at CONTAINER size (a
- *     mark, a progress bar, a ring). Never as a text fill: it measures 2.76:1
- *     at its head and fails as text.
- *   - Action is one filled pill: #4a5df9, white on it (4.97:1), radius 22px,
- *     centred, weight 600. Secondary is #f3f4f5 with no border at all.
- *   - Ink #111112 / body #28292b / soft #686a6e (5.42:1 on white). Never grey
- *     below #686a6e for text.
- *   - Motion: transform 200ms cubic-bezier(.04,0,0,1); colour 200ms
- *     cubic-bezier(0,.1,.4,1). Nothing moves more than a press.
+ * The two rules that make it work, and that are easy to get wrong:
+ *   1. ONE focal object per screen, and it is at least 4x anything near it.
+ *      Everything else is 12-13px and grey. Scale contrast IS the hierarchy —
+ *      remove, don't shrink.
+ *   2. The iridescence is a CONTAINER property — a rim, a halo, a hairline.
+ *      Never a text fill: it fails as text (measured 1.9-3.9:1 across its
+ *      stops), so no word in this app is ever set in it.
  */
 
 :root {
-  /* --- ground: there is only white --------------------------------------- */
-  --ground: #ffffff;
-  --raise: #f4f4f5;     /* a tinted block on white, used instead of a border */
-  --field: #f3f4f5;     /* inputs and the secondary action */
+  /* --- ground: black glass, not paper ------------------------------------ */
+  --ground: #08080a;      /* the body, one continuous surface */
+  --ground-2: #0e0e12;    /* a raised plane, no border needed */
+  --glass: #14141a;       /* the inside of the one object */
 
-  /* --- ink --------------------------------------------------------------- */
-  --ink: #111112;       /* headings, primary text — 18.9:1 */
-  --ink-2: #28292b;     /* body — 14.6:1 */
-  --soft: #686a6e;      /* captions, field labels — 5.42:1 */
-  --soft-2: #737373;    /* the credit line and footer odds — 4.74:1 */
+  /* --- ink: Apple's greys, on black ------------------------------------- */
+  --ink: #f5f5f7;         /* the focal text */
+  --ink-2: #a1a1a6;       /* supporting copy */
+  --ink-3: #8e8e93;       /* 12px captions — lightest grey that still passes */
 
-  /* --- lines: separators, never outlines --------------------------------- */
-  --line: #d1d3d5;
-  --line-2: #e0e2e4;
+  /* --- structure: hairlines, never borders ------------------------------ */
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
 
-  /* --- the action -------------------------------------------------------- */
-  --pill: #4a5df9;      /* white on it is 4.97:1 */
-  --pill-hot: #3f51e8;  /* its hover */
-  --blue: #0064e0;      /* links and the quiet action, on white */
+  /* --- the one iridescent object ---------------------------------------- */
+  --ir-1: #6ee7ff;  /* ice */
+  --ir-2: #a78bfa;  /* violet */
+  --ir-3: #f0abfc;  /* orchid */
+  --ir-4: #fcd34d;  /* gold */
+  /* loops back to --ir-1 so a conic gradient turns without a seam */
 
-  /* --- the one gradient -------------------------------------------------- */
-  --g1: #fb724b;
-  --g2: #ff0069;
-  --g3: #d300c5;
+  /* --- action: solid, so the iridescence stays the only living thing ----- */
+  --action: #f5f5f7;
+  --action-ink: #08080a;
 
-  /* --- status: the only place red/green appear --------------------------- */
-  --up: #1a7f37;
-  --down: #c00023;
+  /* --- status ------------------------------------------------------------ */
+  --up: #5ee6a8;
+  --down: #ff8f9e;
 
-  --radius: 12px;       /* fields and blocks */
-  --radius-pill: 22px;  /* every action */
-
-  color-scheme: light;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);  /* Ive's spring, without the bounce */
 }
 
 @theme inline {
   --color-ground: var(--ground);
-  --color-raise: var(--raise);
-  --color-field: var(--field);
+  --color-ground2: var(--ground-2);
+  --color-glass: var(--glass);
   --color-ink: var(--ink);
   --color-ink2: var(--ink-2);
-  --color-soft: var(--soft);
-  --color-soft2: var(--soft-2);
+  --color-ink3: var(--ink-3);
   --color-line: var(--line);
   --color-line2: var(--line-2);
-  --color-pill: var(--pill);
-  --color-blue: var(--blue);
+  --color-action: var(--action);
   --color-up: var(--up);
   --color-down: var(--down);
   --font-sans: var(--font-sans);
@@ -79,31 +70,21 @@
 body {
   background: var(--ground);
   color: var(--ink);
-  font-family: var(--font-sans), -apple-system, "Segoe UI", Roboto, Helvetica,
-    Arial, sans-serif;
+  font-family: var(--font-sans), -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/*
- * Controls are controls. Tailwind v4's preflight sets `border: 0` on buttons
- * and never sets a cursor, so without this every action shows an arrow cursor
- * on a desktop pointer.
- */
+/* Controls are controls (Tailwind v4's preflight sets no cursor). */
 button,
 [role="button"],
-.action,
-.action-quiet {
+.action {
   cursor: pointer;
 }
 button:disabled,
 [aria-disabled="true"] {
   cursor: not-allowed;
 }
-
-/*
- * Form controls do not inherit font-family. This is easy to miss: it is why a
- * <button> with no font declared silently renders in Arial.
- */
+/* Form controls do not inherit font-family. */
 button,
 input,
 select,
@@ -112,63 +93,170 @@ textarea {
   font-size: inherit;
 }
 
-/* Readout: the small mono label, used for the credit line only. */
-.hud {
-  font-family: var(--font-mono), ui-monospace, "SF Mono", monospace;
+/*
+ * The one caption style. Small, quiet, spaced — used for every label that is
+ * not the focal object, so they read as one system rather than five decisions.
+ */
+.caption {
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+
+/* Data credit — the quietest line on any screen that shows a price. */
+.credit {
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 11px;
-  line-height: 1.45;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
 }
-
-/* The one gradient, as a container. Used on the mark and a progress bar. */
-.brand-gradient {
-  background: linear-gradient(135deg, var(--g1), var(--g2), var(--g3));
-}
-
-/* The primary action: a filled pill. Nothing in this app is outlined. */
-.action {
-  background: var(--pill);
-  color: #fff;
-  border-radius: var(--radius-pill);
-  font-weight: 600;
-  transition: transform 200ms cubic-bezier(0.04, 0, 0, 1),
-    background-color 200ms cubic-bezier(0, 0.1, 0.4, 1);
-}
-.action:hover:not(:disabled) { background: var(--pill-hot); }
-.action:active:not(:disabled) { transform: scale(0.985); }
-.action:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-
-/* Secondary: a fill, never an outline. */
-.action-soft {
-  background: var(--field);
-  color: var(--ink);
-  border-radius: var(--radius-pill);
-  font-weight: 600;
-  transition: background-color 200ms cubic-bezier(0, 0.1, 0.4, 1);
-}
-.action-soft:hover:not(:disabled) { background: #e9eaeb; }
-.action-soft:active:not(:disabled) { transform: scale(0.985); }
-.action-soft:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-
-/* Quiet: the blue link-action. */
-.action-quiet {
-  color: var(--blue);
-  font-weight: 500;
-  transition: color 200ms cubic-bezier(0, 0.1, 0.4, 1);
-}
-.action-quiet:hover { color: #004fae; }
-.action-quiet:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 
 /*
- * A block that needs to read as raised uses a tint, not a border and not a
- * shadow — the rule that keeps the page flat.
+ * The magnetic object.
+ *
+ * A circle of black glass with an iridescent rim that turns, and a halo that
+ * breathes. This is the app's only ornament, and on the home screen it is the
+ * only thing at all. Everything is drawn with gradients and masks — no image,
+ * so it costs nothing and scales to any size.
  */
-.raised {
-  background: var(--raise);
-  border-radius: var(--radius);
+.orb {
+  --orb: 172px;
+  position: relative;
+  width: var(--orb);
+  height: var(--orb);
+  flex: none;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  transition: transform 320ms var(--ease);
+}
+.orb:active { transform: scale(0.97); }
+.orb:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+
+/* The turning rim: a conic gradient masked to a 2px ring. */
+.orb-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--ir-1), var(--ir-2), var(--ir-3), var(--ir-4), var(--ir-1)
+  );
+  -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 2px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, #0000 calc(100% - 2px), #000 calc(100% - 2px));
+  animation: orb-turn 18s linear infinite;
 }
 
+/* The halo: the same spectrum, blurred, sitting behind the glass. */
+.orb-halo {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--ir-1), var(--ir-2), var(--ir-3), var(--ir-4), var(--ir-1)
+  );
+  filter: blur(26px);
+  opacity: 0.45;
+  z-index: -1;
+  animation: orb-turn 18s linear infinite, orb-breathe 7s ease-in-out infinite;
+}
+
+/* The glass: a dark disc with one soft highlight off-centre, like real glass. */
+.orb-core {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(120% 90% at 32% 22%, rgba(255, 255, 255, 0.14), #0000 58%),
+    radial-gradient(100% 100% at 70% 82%, rgba(255, 255, 255, 0.05), #0000 60%),
+    var(--glass);
+}
+
+/* What sits in the glass: the app's mark, or a state. */
+.orb-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+
+@keyframes orb-turn { to { transform: rotate(360deg); } }
+@keyframes orb-breathe {
+  0%, 100% { opacity: 0.34; transform: scale(0.97); }
+  50%      { opacity: 0.6;  transform: scale(1.03); }
+}
+
+/*
+ * A hairline that shimmers. The second, quieter instance of the same idea —
+ * used to underline a price, so the focal number feels lit from within.
+ */
+.shimmer {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #0000,
+    var(--ir-2) 20%,
+    var(--ir-3) 45%,
+    var(--ir-1) 70%,
+    #0000
+  );
+  background-size: 220% 100%;
+  animation: shimmer-slide 9s ease-in-out infinite;
+}
+@keyframes shimmer-slide {
+  0%, 100% { background-position: 0% 0; }
+  50%      { background-position: 100% 0; }
+}
+
+/*
+ * The action. Solid ink on black, so the iridescence is never competing with
+ * the button. A pill, because a pill is the shape of a thing you press.
+ */
+.action {
+  background: var(--action);
+  color: var(--action-ink);
+  border-radius: 999px;
+  font-weight: 600;
+  transition: transform 320ms var(--ease), opacity 320ms var(--ease);
+}
+.action:active:not(:disabled) { transform: scale(0.98); }
+.action:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* Secondary on black: a hairline ring, no fill. */
+.action-ghost {
+  color: var(--ink);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-weight: 500;
+  transition: box-shadow 320ms var(--ease), color 320ms var(--ease);
+}
+.action-ghost:hover:not(:disabled) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
+.action-ghost:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* A quiet text action. */
+.action-text {
+  color: var(--ink-2);
+  font-weight: 500;
+  transition: color 320ms var(--ease);
+}
+.action-text:hover { color: var(--ink); }
+.action-text:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+
+/*
+ * Motion is the point of this design, so it must degrade on request rather
+ * than be the one thing that ignores the setting.
+ */
 @media (prefers-reduced-motion: reduce) {
-  .action, .action-soft, .action-quiet { transition: none; }
-  .action:active:not(:disabled), .action-soft:active:not(:disabled) { transform: none; }
+  .orb, .action, .action-ghost, .action-text { transition: none; }
+  .orb:active { transform: none; }
+  .orb-rim, .orb-halo { animation: none; }
+  .orb-halo { opacity: 0.45; }
+  .shimmer { animation: none; background-position: 50% 0; }
 }

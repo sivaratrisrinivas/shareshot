@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Shareshot">
+  <rect width="512" height="512" rx="96" fill="#0b0b0f"/>
+  <!-- viewfinder corners: the "snap" idea -->
+  <g stroke="#8b5cf6" stroke-width="30" stroke-linecap="round" fill="none">
+    <path d="M104 176v-40a32 32 0 0 1 32-32h40"/>
+    <path d="M336 104h40a32 32 0 0 1 32 32v40"/>
+    <path d="M408 336v40a32 32 0 0 1-32 32h-40"/>
+    <path d="M176 408h-40a32 32 0 0 1-32-32v-40"/>
+  </g>
+  <!-- rising bar: the "own a piece" idea -->
+  <g fill="#ffffff">
+    <rect x="196" y="300" width="34" height="76" rx="10"/>
+    <rect x="243" y="262" width="34" height="114" rx="10"/>
+    <rect x="290" y="222" width="34" height="154" rx="10"/>
+  </g>
+  <circle cx="307" cy="196" r="17" fill="#8b5cf6"/>
+</svg>

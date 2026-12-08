@@ -144,6 +144,8 @@ export default function BuyButton({ card }: { card: Card }) {
 
   // ---- sent ---------------------------------------------------------------
   if (phase === "sent" && txid) {
+    const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/own/${card.usTicker}`;
+    const shareText = `I own a piece of ${card.brand}. Get yours →`;
     return (
       <div className="mt-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-4">
         <p className="text-sm font-semibold text-white">
@@ -161,6 +163,22 @@ export default function BuyButton({ card }: { card: Card }) {
         >
           View on Solscan ↗
         </a>
+
+        {/*
+          The Blink share. `shareUrl` is the human URL that actions.json maps to
+          the action endpoint, so this unfurls as a buy button on X.
+        */}
+        <a
+          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
+            shareText
+          )}&url=${encodeURIComponent(shareUrl)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 block w-full rounded-xl bg-white px-4 py-3 text-center text-sm font-semibold text-black"
+        >
+          Share as a Blink on X
+        </a>
+        <p className="mt-2 break-all text-xs text-zinc-500">{shareUrl}</p>
       </div>
     );
   }

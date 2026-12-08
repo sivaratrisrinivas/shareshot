@@ -1,15 +1,19 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { VersionedTransaction } from "@solana/web3.js";
+import { PhantomWalletName } from "@solana/wallet-adapter-phantom";
+import { VersionedTransaction, type PublicKey } from "@solana/web3.js";
 import type { Card } from "@/lib/result";
 
 /**
  * The "own Rs 50" step.
  *
- * Flow, all on the user's device:
- *   1. connect the wallet (Phantom, in its in-app browser)
+ * One button, one tap. It connects the wallet and builds the swap together, so
+ * the only thing the user has to think about is the signature:
+ *
+ *   1. tap  -> connect (silent in Phantom's in-app browser; the provider also
+ *              autoConnects a returning visitor, so this is often already done)
  *   2. POST /api/swap/build -> an UNSIGNED transaction, built server-side
  *   3. the wallet signs it here, on the phone
  *   4. send it on-chain and show the Solscan link
@@ -21,7 +25,7 @@ import type { Card } from "@/lib/result";
  * Demonstrates the brief's core claim — this works while Nasdaq is closed.
  */
 
-type Phase = "idle" | "quoting" | "signing" | "sent" | "error";
+type Phase = "idle" | "connecting" | "quoting" | "signing" | "sent" | "error";
 
 const inr = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -44,102 +48,179 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
+/** Wallet errors are named, not worded; map the ones a user can actually hit. */
+function friendly(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  const name = e instanceof Error ? e.name : "";
+  if (/user rejected|rejected the request/i.test(msg)) {
+    return "You cancelled the request in your wallet.";
+  }
+  if (name === "WalletNotReadyError") {
+    return "No Solana wallet is available in this browser. Open this page inside Phantom's in-app browser.";
+  }
+  if (name === "WalletNotSelectedError") {
+    return "No wallet was selected. Tap again to connect.";
+  }
+  return msg.slice(0, 160);
+}
+
 /** The brief's one-tap amount. */
 const AMOUNT_INR = 50;
 
 export default function BuyButton({ card }: { card: Card }) {
   const { connection } = useConnection();
-  const { publicKey, connected, connect, disconnect, sendTransaction, wallet } =
+  const { publicKey, connected, connect, disconnect, select, sendTransaction, wallet } =
     useWallet();
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   const [txid, setTxid] = useState("");
   const [tokensOut, setTokensOut] = useState<number | null>(null);
+  /** A tap that still has a connect step in front of it. */
+  const [pending, setPending] = useState(false);
+  /** Guards the connect-then-buy effect against buying twice. */
+  const startedRef = useRef(false);
+  /**
+   * Guards the same effect against re-selecting in a loop. A failed connect
+   * makes the provider drop the selected wallet (`onConnectError` ->
+   * `changeWallet(null)`), which would otherwise send this effect back to the
+   * `!wallet` branch and select again, forever.
+   */
+  const selectedRef = useRef(false);
 
   const short = publicKey
     ? `${publicKey.toBase58().slice(0, 4)}…${publicKey.toBase58().slice(-4)}`
     : "";
 
-  const buy = useCallback(async () => {
-    if (!publicKey) return;
-    setPhase("quoting");
-    setError("");
-    setTxid("");
+  const buy = useCallback(
+    async (payer: PublicKey) => {
+      setPhase("quoting");
+      setError("");
+      setTxid("");
 
-    try {
-      // 1. Server builds the unsigned transaction.
-      const res = await fetch("/api/swap/build", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          id: card.coingeckoId,
-          amountInr: AMOUNT_INR,
-          userPublicKey: publicKey.toBase58(),
-        }),
-      });
-      const data = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        swapTransaction?: string;
-        outAmount?: string;
-      };
-      if (!res.ok || !data.ok || !data.swapTransaction) {
-        setError(data.error ?? "Could not build the swap.");
+      try {
+        // 1. Server builds the unsigned transaction.
+        const res = await fetch("/api/swap/build", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            id: card.coingeckoId,
+            amountInr: AMOUNT_INR,
+            userPublicKey: payer.toBase58(),
+          }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          error?: string;
+          swapTransaction?: string;
+          outAmount?: string;
+        };
+        if (!res.ok || !data.ok || !data.swapTransaction) {
+          setError(data.error ?? "Could not build the swap.");
+          setPhase("error");
+          return;
+        }
+
+        // 2. The wallet signs it on the device.
+        setPhase("signing");
+        const tx = VersionedTransaction.deserialize(
+          base64ToBytes(data.swapTransaction)
+        );
+        const signature = await sendTransaction(tx, connection, {
+          skipPreflight: false,
+          maxRetries: 3,
+        });
+
+        // 3. Confirm, so the link we show is real.
+        const latest = await connection.getLatestBlockhash();
+        const conf = await connection.confirmTransaction(
+          { signature, ...latest },
+          "confirmed"
+        );
+
+        setTokensOut(data.outAmount ? Number(data.outAmount) / 10 ** 8 : null);
+        setTxid(signature);
+        setPhase(conf.value.err ? "error" : "sent");
+        if (conf.value.err) setError("The transaction was rejected on-chain.");
+      } catch (e) {
+        // Phantom throws a plain Error on user rejection; surface it honestly.
+        setError(friendly(e));
+        setPhase("error");
+      }
+    },
+    [card.coingeckoId, connection, sendTransaction]
+  );
+
+  /**
+   * The second half of the fused tap.
+   *
+   * A wallet is not selected on a fresh visit, and `connect()` alone would throw
+   * WalletNotSelectedError. Selecting is a state change that resolves the
+   * adapter in the provider's own useMemo, so it lands on the *next* render —
+   * which is why the connect-then-buy sequence is driven from this effect
+   * rather than straight from the click handler.
+   */
+  useEffect(() => {
+    if (!pending) return;
+
+    if (!wallet) {
+      if (selectedRef.current) {
+        setPending(false);
+        setError(
+          "Your wallet did not connect. Tap again to retry."
+        );
         setPhase("error");
         return;
       }
-
-      // 2. The wallet signs it on the device.
-      setPhase("signing");
-      const tx = VersionedTransaction.deserialize(
-        base64ToBytes(data.swapTransaction)
-      );
-      const signature = await sendTransaction(tx, connection, {
-        skipPreflight: false,
-        maxRetries: 3,
-      });
-
-      // 3. Confirm, so the link we show is real.
-      const latest = await connection.getLatestBlockhash();
-      const conf = await connection.confirmTransaction(
-        { signature, ...latest },
-        "confirmed"
-      );
-
-      setTokensOut(data.outAmount ? Number(data.outAmount) / 10 ** 8 : null);
-      setTxid(signature);
-      setPhase(conf.value.err ? "error" : "sent");
-      if (conf.value.err) setError("The transaction was rejected on-chain.");
-    } catch (e) {
-      // Phantom throws a plain Error on user rejection; surface it honestly.
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(
-        /user rejected|rejected the request/i.test(msg)
-          ? "You cancelled the signature in your wallet."
-          : msg.slice(0, 160)
-      );
-      setPhase("error");
+      selectedRef.current = true;
+      select(PhantomWalletName);
+      return;
     }
-  }, [card.coingeckoId, connection, publicKey, sendTransaction]);
+    if (!connected) {
+      connect().catch((e) => {
+        setPending(false);
+        setError(friendly(e));
+        setPhase("error");
+      });
+      return;
+    }
+    if (publicKey && !startedRef.current) {
+      startedRef.current = true;
+      setPending(false);
+      void buy(publicKey);
+    }
+  }, [pending, wallet, connected, publicKey, select, connect, buy]);
 
-  // ---- not connected: ask for the wallet first ----------------------------
-  if (!connected || !publicKey) {
-    return (
-      <div className="mt-4">
-        <button
-          type="button"
-          onClick={() => connect().catch(() => {})}
-          className="w-full rounded-xl bg-violet-600 px-4 py-4 text-base font-semibold text-white shadow-lg shadow-violet-900/40 transition active:scale-[0.99]"
-        >
-          Connect wallet to own {inr.format(AMOUNT_INR)} of {card.brand}
-        </button>
-        <p className="mt-2 text-xs text-zinc-500">
-          Opens your Solana wallet. Buying works at any hour, even while Nasdaq
-          is closed.
-        </p>
-      </div>
-    );
+  /**
+   * Warm the swap path while the user is still reading the card.
+   *
+   * Same route the buy uses, so it primes both caches the buy needs — the
+   * CoinGecko USDC/INR rate and the Jupiter quote — and nothing else. It takes
+   * no wallet, changes no state, and buys nothing.
+   */
+  useEffect(() => {
+    const ctl = new AbortController();
+    void fetch("/api/swap/quote", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: card.coingeckoId, amountInr: AMOUNT_INR }),
+      signal: ctl.signal,
+    }).catch(() => {});
+    return () => ctl.abort();
+  }, [card.coingeckoId]);
+
+  /** One tap: connect if needed, then buy. */
+  function onTap() {
+    if (connected && publicKey) {
+      startedRef.current = true;
+      void buy(publicKey);
+      return;
+    }
+    startedRef.current = false;
+    selectedRef.current = false;
+    setError("");
+    setPhase("connecting");
+    setPending(true);
   }
 
   // ---- sent ---------------------------------------------------------------
@@ -183,35 +264,44 @@ export default function BuyButton({ card }: { card: Card }) {
     );
   }
 
-  const busy = phase === "quoting" || phase === "signing";
+  const busy = pending || phase === "quoting" || phase === "signing";
 
   return (
     <div className="mt-4">
       <button
         type="button"
-        onClick={buy}
+        onClick={onTap}
         disabled={busy}
         className="w-full rounded-xl bg-violet-600 px-4 py-4 text-base font-semibold text-white shadow-lg shadow-violet-900/40 transition active:scale-[0.99] disabled:opacity-60"
       >
-        {phase === "quoting"
-          ? "Getting a live quote…"
-          : phase === "signing"
-            ? "Confirm in your wallet…"
-            : `Own ${inr.format(AMOUNT_INR)} of ${card.brand}`}
+        {pending
+          ? "Connecting your wallet…"
+          : phase === "quoting"
+            ? "Getting a live quote…"
+            : phase === "signing"
+              ? "Confirm in your wallet…"
+              : `Own ${inr.format(AMOUNT_INR)} of ${card.brand}`}
       </button>
 
-      <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
-        <span>
-          {wallet?.adapter.name ?? "Wallet"} · {short}
-        </span>
-        <button
-          type="button"
-          onClick={() => disconnect().catch(() => {})}
-          className="underline underline-offset-4"
-        >
-          Disconnect
-        </button>
-      </div>
+      {connected && publicKey ? (
+        <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
+          <span>
+            {wallet?.adapter.name ?? "Wallet"} · {short}
+          </span>
+          <button
+            type="button"
+            onClick={() => disconnect().catch(() => {})}
+            className="underline underline-offset-4"
+          >
+            Disconnect
+          </button>
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-zinc-500">
+          One tap connects your Solana wallet and builds the swap. Buying works
+          at any hour, even while Nasdaq is closed.
+        </p>
+      )}
 
       {phase === "error" && error ? (
         <p className="mt-3 rounded-lg bg-rose-950/30 p-3 text-xs text-rose-300">

@@ -8,8 +8,12 @@
  * any injected wallet, but only Phantom is registered — adding more adapters
  * would mean shipping more client JS for no demo value.
  *
- * `autoConnect` is off: a fresh visitor should see "Connect wallet", not a
- * surprise prompt, and Phantom's in-app browser re-connects silently anyway.
+ * `autoConnect` is on, and Phantom is the only registered wallet, so a
+ * returning visitor reconnects with no prompt at all — in Phantom's in-app
+ * browser the wallet is already authorised, so this is silent. That is what
+ * takes the "Connect wallet" tap out of the buy flow: by the time the result
+ * card renders, the wallet is usually already connected and the one remaining
+ * tap is the signature.
  */
 
 import { useMemo, type ReactNode } from "react";
@@ -25,7 +29,7 @@ export default function SolanaProvider({ children }: { children: ReactNode }) {
 
   return (
     <ConnectionProvider endpoint={RPC_ENDPOINT}>
-      <WalletProvider wallets={wallets} autoConnect={false}>
+      <WalletProvider wallets={wallets} autoConnect>
         {children}
       </WalletProvider>
     </ConnectionProvider>

@@ -1,26 +1,139 @@
 @import "tailwindcss";
 
+/*
+ * VOICE: an instrument, not a toy — precise, quiet, black-bodied.
+ * IDEA: the viewfinder. Corner brackets frame what you point at, and the
+ *       numbers read out in mono the way a camera reads out its settings.
+ * PICTURE: the result card lands on the product photo like a price sticker.
+ * COLOUR: black chrome ground, one amber signal light, paper-white sticker.
+ * TYPE: Geist Mono for readouts, Geist Sans for prose.
+ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Matches the themeColor in layout.tsx, so the phone's chrome lines up. */
+  --background: #0b0b0f;
+  --foreground: #ededed;
+
+  /* Camera body: the ground and the hairlines drawn on it. */
+  --chrome: #26262c;
+  /* One signal light. Used for brackets, capture and anything "live". */
+  --bracket: #f5a524;
+  /* The sticker: paper stock, and the ink printed on it. */
+  --paper: #faf8f4;
+  --ink: #101013;
+  --ink-2: #56565f;
+
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-chrome: var(--chrome);
+  --color-bracket: var(--bracket);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  /* The sticker is rotated a degree or two; never let that scroll sideways. */
+  overflow-x: clip;
+}
+
+/*
+ * Corner brackets: the app's chrome.
+ *
+ * Eight gradient slivers, two per corner, drawn as backgrounds — so a frame is
+ * one class on any box, with no extra markup, no SVG and no fixed size. It
+ * hugs whatever it is put on, which is what makes it read as a viewfinder for
+ * the photo rather than a border around the page.
+ */
+.vf {
+  --bracket-len: 22px;
+  --bracket-wt: 2px;
+  background-image:
+    linear-gradient(var(--bracket), var(--bracket)),
+    linear-gradient(var(--bracket), var(--bracket)),
+    linear-gradient(var(--bracket), var(--bracket)),
+    linear-gradient(var(--bracket), var(--bracket)),
+    linear-gradient(var(--bracket), var(--bracket)),
+    linear-gradient(var(--bracket), var(--bracket)),
+    linear-gradient(var(--bracket), var(--bracket)),
+    linear-gradient(var(--bracket), var(--bracket));
+  background-repeat: no-repeat;
+  background-size:
+    var(--bracket-len) var(--bracket-wt),
+    var(--bracket-wt) var(--bracket-len),
+    var(--bracket-len) var(--bracket-wt),
+    var(--bracket-wt) var(--bracket-len),
+    var(--bracket-len) var(--bracket-wt),
+    var(--bracket-wt) var(--bracket-len),
+    var(--bracket-len) var(--bracket-wt),
+    var(--bracket-wt) var(--bracket-len);
+  background-position:
+    left top,
+    left top,
+    right top,
+    right top,
+    left bottom,
+    left bottom,
+    right bottom,
+    right bottom;
+}
+
+/*
+ * Small frames (the wordmark): the 22px default would overlap itself on a box
+ * this size and read as a solid border rather than four corners.
+ */
+.vf-sm {
+  --bracket-len: 9px;
+  --bracket-wt: 1.5px;
+}
+
+/* Readouts. Mono, spaced, small — the numbers a camera prints in the frame. */
+.hud {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/*
+ * The price sticker.
+ *
+ * Sits on the product photo at a slight angle, the way a shop sticker sits on
+ * the thing it prices. One motion: it lands. Off under reduced-motion.
+ */
+.sticker {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 4px;
+  transform: rotate(-1.1deg);
+  box-shadow:
+    0 24px 48px -22px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  animation: sticker-in 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes sticker-in {
+  from {
+    transform: rotate(-3.6deg) translateY(-10px) scale(1.015);
+    opacity: 0.35;
+  }
+  to {
+    transform: rotate(-1.1deg);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker {
+    animation: none;
+  }
 }

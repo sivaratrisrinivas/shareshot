@@ -51,13 +51,21 @@ function base64ToBytes(b64: string): Uint8Array {
 /**
  * Wallet and RPC errors are named, not worded; map the ones a user can hit.
  *
+ * `broadcast` records whether a signature had already come back from
+ * `sendTransaction` before the failure. That single fact decides what may
+ * honestly be claimed. Before broadcast, nothing reached the network, so
+ * "nothing was bought" is a fact. After it, the transaction is out there and
+ * may still land, so the only true statement is that we could not confirm it.
+ * The brief forbids showing data we have not observed, and a settled outcome we
+ * never saw is exactly that.
+ *
  * The fallback deliberately does NOT pass the raw message through. Solana
  * errors are frequently a truncated base58 signature or a blob of raw JSON, and
  * showing that to someone who just tapped Buy reads as a crash rather than as
  * an explanation. The name is kept (it is short and greppable); the body is
  * not, unless it is already a readable sentence.
  */
-function friendly(e: unknown): string {
+function friendly(e: unknown, broadcast: boolean): string {
   const msg = e instanceof Error ? e.message : String(e);
   const name = e instanceof Error ? e.name : "";
 
@@ -70,11 +78,18 @@ function friendly(e: unknown): string {
   if (name === "WalletNotSelectedError") {
     return "No wallet was selected. Tap again to connect.";
   }
+  /*
+   * Both expiry errors mean "we stopped waiting", not "the network refused it".
+   * web3.js throws them from a Promise.race when the timeout elapses or the
+   * block height passes the expiry, and by then the transaction has been sent.
+   * So the honest copy is check-then-retry, never a claim about the outcome.
+   */
   if (
     name === "TransactionExpiredBlockheightExceededError" ||
-    name === "TransactionExpiredTimeoutError"
+    name === "TransactionExpiredTimeoutError" ||
+    broadcast
   ) {
-    return "The network did not confirm this in time, so nothing was bought. Tap again to retry.";
+    return "This was sent but the network has not confirmed it yet, so it may still go through. Check the transaction before retrying, so you do not buy twice.";
   }
   // A JSON-RPC failure is the endpoint misbehaving, not the user's wallet.
   if (/403|forbidden|access forbidden|429|rate limit/i.test(msg)) {
@@ -105,6 +120,23 @@ export default function BuyButton({ card }: { card: Card }) {
   const [error, setError] = useState("");
   const [txid, setTxid] = useState("");
   const [tokensOut, setTokensOut] = useState<number | null>(null);
+  /**
+   * A signature we handed to the network but could not confirm.
+   *
+   * Kept separate from `txid` because the two mean opposite things: `txid` is a
+   * transaction we watched confirm, this is one that may still be in flight.
+   * Both need the signature, because without it the user has no way to check
+   * the chain themselves and no one can tell retrying from double-buying.
+   */
+  const [unconfirmed, setUnconfirmed] = useState("");
+  /**
+   * Whether `unconfirmed` is still in flight or the chain has settled it.
+   *
+   * The link is worth showing either way, but the label must not promise an
+   * unknown outcome. "Check" invites a look; "View" states there is something
+   * decided to see.
+   */
+  const [unconfirmedSettled, setUnconfirmedSettled] = useState(false);
   /** A tap that still has a connect step in front of it. */
   const [pending, setPending] = useState(false);
   /** Guards the connect-then-buy effect against buying twice. */
@@ -126,6 +158,17 @@ export default function BuyButton({ card }: { card: Card }) {
       setPhase("quoting");
       setError("");
       setTxid("");
+      setUnconfirmed("");
+      setUnconfirmedSettled(false);
+
+      /*
+       * Whether a signature has come back from the wallet yet. Set as soon as
+       * `sendTransaction` resolves, because that is the moment the transaction
+       * becomes something the network might act on. Every failure after it has
+       * to be reported as "unconfirmed", not "failed".
+       */
+      let signature: string | null = null;
+      let broadcast = false;
 
       try {
         // 1. Server builds the unsigned transaction.
@@ -156,10 +199,13 @@ export default function BuyButton({ card }: { card: Card }) {
         const tx = VersionedTransaction.deserialize(
           base64ToBytes(data.swapTransaction)
         );
-        const signature = await sendTransaction(tx, connection, {
+        signature = await sendTransaction(tx, connection, {
           skipPreflight: false,
           maxRetries: 3,
         });
+        // From here the transaction exists on the network. Anything that goes
+        // wrong now is an unconfirmed send, not a failed one.
+        broadcast = true;
 
         // 3. Confirm, so the link we show is real.
         //
@@ -193,10 +239,22 @@ export default function BuyButton({ card }: { card: Card }) {
         setTokensOut(data.outAmount ? Number(data.outAmount) / 10 ** 8 : null);
         setTxid(signature);
         setPhase(conf.value.err ? "error" : "sent");
-        if (conf.value.err) setError("The transaction was rejected on-chain.");
+        if (conf.value.err) {
+          // The chain said no. That is a settled outcome, so a plain statement
+          // is honest, and Solscan still shows the attempt for anyone curious.
+          setUnconfirmed(signature);
+          setUnconfirmedSettled(true);
+          setError("The transaction was rejected on-chain.");
+        }
       } catch (e) {
         // Phantom throws a plain Error on user rejection; surface it honestly.
-        setError(friendly(e));
+        setError(friendly(e, broadcast));
+        // Keep the signature whenever we had one. On a timeout this is the only
+        // way the user can tell whether they bought or should retry.
+        if (broadcast && signature) {
+          setUnconfirmed(signature);
+          setUnconfirmedSettled(false);
+        }
         setPhase("error");
       }
     },
@@ -231,7 +289,8 @@ export default function BuyButton({ card }: { card: Card }) {
     if (!connected) {
       connect().catch((e) => {
         setPending(false);
-        setError(friendly(e));
+        // A connect failure is before any signing, so nothing is in flight.
+        setError(friendly(e, false));
         setPhase("error");
       });
       return;
@@ -362,12 +421,28 @@ export default function BuyButton({ card }: { card: Card }) {
       )}
 
       {phase === "error" && error ? (
-        <p
-          className="mt-4 text-[14px] leading-relaxed"
-          style={{ color: "var(--down)" }}
-        >
-          {error}
-        </p>
+        <div className="mt-4">
+          <p className="text-[14px] leading-relaxed" style={{ color: "var(--down)" }}>
+            {error}
+          </p>
+          {/*
+            The checkability link. A timeout leaves the outcome genuinely
+            unknown from here, so the one useful thing this screen can offer is
+            the means to look it up rather than a claim it cannot support.
+          */}
+          {unconfirmed ? (
+            <a
+              href={`https://solscan.io/tx/${unconfirmed}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="action-text mt-3 inline-block text-[14px] underline underline-offset-4"
+            >
+              {unconfirmedSettled
+                ? "View this transaction on Solscan ↗"
+                : "Check this transaction on Solscan ↗"}
+            </a>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

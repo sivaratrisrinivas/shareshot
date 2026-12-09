@@ -25,7 +25,7 @@ import type { Card } from "@/lib/result";
  * Demonstrates the brief's core claim — this works while Nasdaq is closed.
  */
 
-type Phase = "idle" | "connecting" | "quoting" | "signing" | "sent" | "error";
+type Phase = "idle" | "connecting" | "quoting" | "signing" | "confirming" | "sent" | "error";
 
 const inr = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -48,10 +48,19 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-/** Wallet errors are named, not worded; map the ones a user can actually hit. */
+/**
+ * Wallet and RPC errors are named, not worded; map the ones a user can hit.
+ *
+ * The fallback deliberately does NOT pass the raw message through. Solana
+ * errors are frequently a truncated base58 signature or a blob of raw JSON, and
+ * showing that to someone who just tapped Buy reads as a crash rather than as
+ * an explanation. The name is kept (it is short and greppable); the body is
+ * not, unless it is already a readable sentence.
+ */
 function friendly(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
   const name = e instanceof Error ? e.name : "";
+
   if (/user rejected|rejected the request/i.test(msg)) {
     return "You cancelled the request in your wallet.";
   }
@@ -61,7 +70,27 @@ function friendly(e: unknown): string {
   if (name === "WalletNotSelectedError") {
     return "No wallet was selected. Tap again to connect.";
   }
-  return msg.slice(0, 160);
+  if (
+    name === "TransactionExpiredBlockheightExceededError" ||
+    name === "TransactionExpiredTimeoutError"
+  ) {
+    return "The network did not confirm this in time, so nothing was bought. Tap again to retry.";
+  }
+  // A JSON-RPC failure is the endpoint misbehaving, not the user's wallet.
+  if (/403|forbidden|access forbidden|429|rate limit/i.test(msg)) {
+    return "The Solana endpoint refused this request. Nothing was bought. Try again in a moment.";
+  }
+  if (/failed to fetch|networkerror|network request failed/i.test(msg)) {
+    return "Could not reach the Solana network. Check your connection and tap again.";
+  }
+
+  // Keep only the name, or a message that already reads as prose. A bare
+  // base58 signature has no spaces and runs long; a sentence does not.
+  const looksLikeProse = msg.length <= 140 && /\s/.test(msg) && !/^[1-9A-HJ-NP-Za-km-z]{60,}/.test(msg);
+  if (name && looksLikeProse) return `${name}: ${msg}`;
+  if (looksLikeProse) return msg;
+  if (name) return `The swap failed (${name}). Nothing was bought.`;
+  return "The swap failed. Nothing was bought. Tap again to retry.";
 }
 
 /** The brief's one-tap amount. */
@@ -113,6 +142,7 @@ export default function BuyButton({ card }: { card: Card }) {
           ok: boolean;
           error?: string;
           swapTransaction?: string;
+          lastValidBlockHeight?: number | null;
           outAmount?: string;
         };
         if (!res.ok || !data.ok || !data.swapTransaction) {
@@ -132,9 +162,31 @@ export default function BuyButton({ card }: { card: Card }) {
         });
 
         // 3. Confirm, so the link we show is real.
-        const latest = await connection.getLatestBlockhash();
+        //
+        // Confirm against the transaction's OWN blockhash, never a freshly
+        // fetched one. `confirmTransaction` uses the expiry height to decide
+        // when to stop waiting: it polls `getBlockHeight` and gives up once
+        // that passes the height it was handed. A fresh `getLatestBlockhash()`
+        // returns a *different* blockhash whose expiry belongs to a different
+        // block, so the window it measures has nothing to do with the signed
+        // transaction. Jupiter already told us the right height when it built
+        // the transaction, so use that.
+        //
+        // The fallback is for a build response with no height (Jupiter omits it
+        // on some routes). `tx.message.recentBlockhash` is still the hash the
+        // transaction was actually signed against, so pairing it with a
+        // re-fetched height is the closest honest answer available.
+        setPhase("confirming");
+        const expiry =
+          typeof data.lastValidBlockHeight === "number"
+            ? {
+                blockhash: tx.message.recentBlockhash,
+                lastValidBlockHeight: data.lastValidBlockHeight,
+              }
+            : await connection.getLatestBlockhash();
+
         const conf = await connection.confirmTransaction(
-          { signature, ...latest },
+          { signature, ...expiry },
           "confirmed"
         );
 
@@ -265,7 +317,11 @@ export default function BuyButton({ card }: { card: Card }) {
     );
   }
 
-  const busy = pending || phase === "quoting" || phase === "signing";
+  const busy =
+    pending ||
+    phase === "quoting" ||
+    phase === "signing" ||
+    phase === "confirming";
 
   return (
     <div className="mt-4">
@@ -281,7 +337,9 @@ export default function BuyButton({ card }: { card: Card }) {
             ? "Getting a live quote…"
             : phase === "signing"
               ? "Confirm in your wallet…"
-              : `Own ${inr.format(AMOUNT_INR)} of ${card.brand}`}
+              : phase === "confirming"
+                ? "Waiting for the network…"
+                : `Own ${inr.format(AMOUNT_INR)} of ${card.brand}`}
       </button>
 
       {connected && publicKey ? (

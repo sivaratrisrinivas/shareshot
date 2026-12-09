@@ -186,6 +186,31 @@ textarea {
   color: var(--ink);
 }
 
+/*
+ * The orb in its re-snap form: still an orb, but stepped back so the photo
+ * above it is the only focal thing on the screen. Lives here rather than as an
+ * inline style so it can respond to a short viewport.
+ */
+.orb-resnap { --orb: 64px; }
+@media (max-height: 600px) { .orb-resnap { --orb: 56px; } }
+
+/*
+ * The credit band pins to the foot of the screen once a result makes the page
+ * taller than the viewport, so the card scrolls under it. A hard edge would
+ * slice a sentence mid-line; this puts an 18px ramp of ground above the band so
+ * whatever passes behind it fades out instead of being cut.
+ */
+.credit-band::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -18px;
+  height: 18px;
+  background: linear-gradient(to bottom, #08080a00, var(--ground));
+  pointer-events: none;
+}
+
 @keyframes orb-turn { to { transform: rotate(360deg); } }
 @keyframes orb-breathe {
   0%, 100% { opacity: 0.34; transform: scale(0.97); }

@@ -83,9 +83,13 @@ export default function SnapLauncher() {
 
   const working = phase === "working";
 
+  // The two columns only exist once there is something to put in the second
+  // one. Before a result the screen is a single centred column, so the page is
+  // never half-reserved for content that has not arrived.
+  const hasResult = phase === "done" && result !== null;
 
   return (
-    <div className="flex w-full flex-1 flex-col justify-center">
+    <div className="flex w-full flex-col">
       <input
         ref={inputRef}
         type="file"
@@ -101,7 +105,13 @@ export default function SnapLauncher() {
         so the screen keeps its promise at both widths: one object on the left,
         the answer on the right.
       */}
-      <div className="flex flex-col items-center gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
+      <div
+        className={
+          hasResult
+            ? "flex flex-col items-center gap-4 [@media(max-height:600px)]:gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16"
+            : "flex flex-col items-center gap-4"
+        }
+      >
         <div className="flex w-full flex-col items-center">
           {phase === "done" && result ? (
             /*
@@ -112,16 +122,16 @@ export default function SnapLauncher() {
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="group flex flex-col items-center gap-5"
+              className="group flex flex-col items-center gap-5 [@media(max-height:600px)]:gap-4"
               aria-label="Snap something else"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={preview!}
                 alt={`The product you snapped: ${alt}`}
-                className="max-h-[20vh] w-auto max-w-full rounded-2xl object-contain sm:max-h-[26vh] lg:max-h-[46vh]"
+                className="max-h-[20vh] w-auto max-w-full rounded-2xl object-contain sm:max-h-[26vh] lg:max-h-[46vh] [@media(max-height:600px)]:max-h-[15vh]"
               />
-              <span className="orb" style={{ "--orb": "64px" } as React.CSSProperties}>
+              <span className="orb orb-resnap">
                 <span className="orb-halo" aria-hidden />
                 <span className="orb-rim" aria-hidden />
                 <span className="orb-core" aria-hidden />

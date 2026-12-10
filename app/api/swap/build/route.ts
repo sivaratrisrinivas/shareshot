@@ -1,7 +1,8 @@
 /**
  * POST /api/swap/build — turn a quote into an UNSIGNED transaction.
  *
- * Body: { id: string, amountInr?: number, userPublicKey: string }
+ * Body: { id: string, amountInr?: number, input?: "SOL" | "USDC",
+ *         userPublicKey: string }
  *
  * The route re-derives the quote itself rather than trusting a client-supplied
  * quote object: the client could otherwise hand back a quote for a different
@@ -13,10 +14,13 @@
 
 import { getPrices } from "@/lib/coingecko";
 import {
-  USDC_MINT,
+  DEFAULT_SWAP_INPUT,
+  SWAP_INPUTS,
   buildSwapTransaction,
   getQuote,
-  usdcToBaseUnits,
+  inrToBaseUnits,
+  isSwapInput,
+  type SwapInput,
 } from "@/lib/jupiter";
 import { byCoingeckoId } from "@/lib/tickers";
 
@@ -31,7 +35,12 @@ function looksLikePubkey(s: string): boolean {
 }
 
 export async function POST(request: Request) {
-  let body: { id?: unknown; amountInr?: unknown; userPublicKey?: unknown };
+  let body: {
+    id?: unknown;
+    amountInr?: unknown;
+    input?: unknown;
+    userPublicKey?: unknown;
+  };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -56,6 +65,15 @@ export async function POST(request: Request) {
     );
   }
 
+  if (body.input !== undefined && !isSwapInput(body.input)) {
+    return Response.json(
+      { ok: false, error: 'input must be "SOL" or "USDC".' },
+      { status: 400 }
+    );
+  }
+  const input: SwapInput = isSwapInput(body.input) ? body.input : DEFAULT_SWAP_INPUT;
+  const spec = SWAP_INPUTS[input];
+
   const amountInr =
     typeof body.amountInr === "number" &&
     Number.isFinite(body.amountInr) &&
@@ -63,31 +81,34 @@ export async function POST(request: Request) {
       ? body.amountInr
       : DEFAULT_AMOUNT_INR;
 
-  const prices = await getPrices(["usd-coin"]);
-  const usdcInr = prices["usd-coin"]?.inr;
-  if (typeof usdcInr !== "number" || usdcInr <= 0) {
+  const prices = await getPrices([spec.coingeckoId]);
+  const inrPerToken = prices[spec.coingeckoId]?.inr;
+  const sized = inrToBaseUnits(amountInr, input, inrPerToken);
+  if (!sized) {
     return Response.json(
-      { ok: false, error: "USDC/INR rate unavailable; cannot size the swap." },
+      {
+        ok: false,
+        error:
+          typeof inrPerToken !== "number" || inrPerToken <= 0
+            ? `${spec.label}/INR rate unavailable; cannot size the swap.`
+            : "That amount is too small to swap.",
+      },
       { status: 502 }
     );
   }
 
-  const amountBaseUnits = usdcToBaseUnits(amountInr / usdcInr);
-  if (amountBaseUnits <= 0) {
-    return Response.json(
-      { ok: false, error: "That amount is too small to swap." },
-      { status: 400 }
-    );
-  }
-
   try {
-    const quote = await getQuote(USDC_MINT, brand.mint, amountBaseUnits);
+    const quote = await getQuote(spec.mint, brand.mint, sized.baseUnits);
     const tx = await buildSwapTransaction(quote, userPublicKey);
     return Response.json({
       ok: true,
       swapTransaction: tx.swapTransaction,
       lastValidBlockHeight: tx.lastValidBlockHeight ?? null,
       outAmount: quote.outAmount,
+      input,
+      inputLabel: spec.label,
+      inputAmount: sized.tokenAmount,
+      amountBaseUnits: sized.baseUnits,
       priceImpactPct: Number(quote.priceImpactPct) * 100,
     });
   } catch (e) {

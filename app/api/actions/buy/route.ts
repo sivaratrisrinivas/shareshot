@@ -16,7 +16,15 @@
  */
 
 import { getPrices } from "@/lib/coingecko";
-import { USDC_MINT, buildSwapTransaction, getQuote, usdcToBaseUnits } from "@/lib/jupiter";
+import {
+  DEFAULT_SWAP_INPUT,
+  SWAP_INPUTS,
+  buildSwapTransaction,
+  getQuote,
+  inrToBaseUnits,
+  isSwapInput,
+  type SwapInput,
+} from "@/lib/jupiter";
 import { LISTED_BRANDS } from "@/lib/tickers";
 import {
   actionError,
@@ -29,6 +37,19 @@ export const maxDuration = 45;
 const AMOUNT_INR = 50;
 /** Blink query params are strings; `amount` is what the share text uses. */
 const DEFAULT_TICKER = "AAPL";
+
+/**
+ * Which token the Blink spends, from `?input=SOL|USDC`.
+ *
+ * A Blink is signed by whatever wallet opens it, and the common case is one
+ * holding SOL. Callers may ask for USDC explicitly; anything unrecognised falls
+ * back to the default rather than failing, because a Blink URL is pasted into
+ * social posts by hand and a typo there should not kill the button.
+ */
+function inputFrom(url: URL): SwapInput {
+  const raw = (url.searchParams.get("input") ?? "").trim().toUpperCase();
+  return isSwapInput(raw) ? raw : DEFAULT_SWAP_INPUT;
+}
 
 /** Resolve the brand from the ticker in the URL. Returns null if not listed. */
 function brandFor(ticker: string | null) {
@@ -52,12 +73,20 @@ export async function GET(request: Request) {
     );
   }
 
+  const input = inputFrom(url);
+  const spec = SWAP_INPUTS[input];
+
   // Live price so the unfurled card shows a real number, not a placeholder.
-  const prices = await getPrices(["usd-coin"]).catch(() => null);
-  const usdcInr = prices?.["usd-coin"]?.inr;
-  const approx = typeof usdcInr === "number" && usdcInr > 0
-    ? `About ${(AMOUNT_INR / usdcInr).toFixed(2)} USDC, swapped on Solana.`
-    : "Swapped from USDC on Solana.";
+  const prices = await getPrices([spec.coingeckoId]).catch(() => null);
+  const inrPerToken = prices?.[spec.coingeckoId]?.inr;
+  const approx =
+    typeof inrPerToken === "number" && inrPerToken > 0
+      ? `About ${(AMOUNT_INR / inrPerToken).toFixed(input === "SOL" ? 4 : 2)} ${spec.label}, swapped on Solana.`
+      : `Swapped from ${spec.label} on Solana.`;
+
+  // The action href carries `input` so the POST builds the token the card
+  // described. Without it the description and the transaction could disagree.
+  const href = `/api/actions/buy?ticker=${brand.usTicker}&input=${input}`;
 
   return Response.json(
     {
@@ -75,7 +104,7 @@ export async function GET(request: Request) {
           {
             type: "transaction",
             label: `Own ₹${AMOUNT_INR} of ${brand.brand}`,
-            href: `/api/actions/buy?ticker=${brand.usTicker}`,
+            href,
           },
         ],
       },
@@ -108,19 +137,23 @@ export async function POST(request: Request) {
     return actionError("A valid base58 'account' is required to sign the swap.");
   }
 
-  const prices = await getPrices(["usd-coin"]).catch(() => null);
-  const usdcInr = prices?.["usd-coin"]?.inr;
-  if (typeof usdcInr !== "number" || usdcInr <= 0) {
-    return actionError("USDC/INR rate unavailable right now. Try again shortly.", 502);
-  }
+  const input = inputFrom(url);
+  const spec = SWAP_INPUTS[input];
 
-  const amountBaseUnits = usdcToBaseUnits(AMOUNT_INR / usdcInr);
-  if (amountBaseUnits <= 0) {
-    return actionError("That amount is too small to swap.");
+  const prices = await getPrices([spec.coingeckoId]).catch(() => null);
+  const inrPerToken = prices?.[spec.coingeckoId]?.inr;
+  const sized = inrToBaseUnits(AMOUNT_INR, input, inrPerToken);
+  if (!sized) {
+    return actionError(
+      typeof inrPerToken !== "number" || inrPerToken <= 0
+        ? `${spec.label}/INR rate unavailable right now. Try again shortly.`
+        : "That amount is too small to swap.",
+      502
+    );
   }
 
   try {
-    const quote = await getQuote(USDC_MINT, brand.mint, amountBaseUnits);
+    const quote = await getQuote(spec.mint, brand.mint, sized.baseUnits);
     const tx = await buildSwapTransaction(quote, account);
     const tokensOut = Number(quote.outAmount) / 10 ** 8;
 

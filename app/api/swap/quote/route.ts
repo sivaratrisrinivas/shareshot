@@ -1,18 +1,25 @@
 /**
- * POST /api/swap/quote — a Jupiter quote for USDC -> one curated xStock.
+ * POST /api/swap/quote — a Jupiter quote for SOL or USDC -> one curated xStock.
  *
- * Body: { id: string, amountInr?: number }
+ * Body: { id: string, amountInr?: number, input?: "SOL" | "USDC" }
  *
  * The client sends the curated brand id and an INR amount, never a raw mint, so
  * this route cannot be turned into a generic swap proxy. The INR amount is
- * converted with the live USDC/INR rate from CoinGecko — the same number the
- * user is looking at on the card.
+ * converted with the live SOL/INR or USDC/INR rate from CoinGecko — the same
+ * number the user is looking at on the card.
  *
  * SERVER ONLY.
  */
 
 import { getPrices } from "@/lib/coingecko";
-import { USDC_MINT, getQuote, usdcToBaseUnits } from "@/lib/jupiter";
+import {
+  DEFAULT_SWAP_INPUT,
+  SWAP_INPUTS,
+  getQuote,
+  inrToBaseUnits,
+  isSwapInput,
+  type SwapInput,
+} from "@/lib/jupiter";
 import { byCoingeckoId } from "@/lib/tickers";
 
 export const maxDuration = 30;
@@ -23,7 +30,7 @@ const DEFAULT_AMOUNT_INR = 50;
 const MAX_AMOUNT_INR = 10_000;
 
 export async function POST(request: Request) {
-  let body: { id?: unknown; amountInr?: unknown };
+  let body: { id?: unknown; amountInr?: unknown; input?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -39,6 +46,17 @@ export async function POST(request: Request) {
     );
   }
 
+  // An unknown input is a client bug, not a user choice, so say so rather than
+  // quietly swapping with a different token than the caller asked for.
+  if (body.input !== undefined && !isSwapInput(body.input)) {
+    return Response.json(
+      { ok: false, error: 'input must be "SOL" or "USDC".' },
+      { status: 400 }
+    );
+  }
+  const input: SwapInput = isSwapInput(body.input) ? body.input : DEFAULT_SWAP_INPUT;
+  const spec = SWAP_INPUTS[input];
+
   const amountInr =
     typeof body.amountInr === "number" && Number.isFinite(body.amountInr)
       ? body.amountInr
@@ -50,28 +68,26 @@ export async function POST(request: Request) {
     );
   }
 
-  // Live USDC/INR, so "Rs 50" is real at the moment of the quote.
-  const prices = await getPrices(["usd-coin"]);
-  const usdcInr = prices["usd-coin"]?.inr;
-  if (typeof usdcInr !== "number" || usdcInr <= 0) {
+  // Live price for the input token, so "Rs 50" is real at the moment of the quote.
+  const prices = await getPrices([spec.coingeckoId]);
+  const inrPerToken = prices[spec.coingeckoId]?.inr;
+  const sized = inrToBaseUnits(amountInr, input, inrPerToken);
+  if (!sized) {
     return Response.json(
-      { ok: false, error: "USDC/INR rate unavailable; cannot size the swap." },
+      {
+        ok: false,
+        error:
+          typeof inrPerToken !== "number" || inrPerToken <= 0
+            ? `${spec.label}/INR rate unavailable; cannot size the swap.`
+            : "That amount is too small to swap.",
+      },
       { status: 502 }
-    );
-  }
-
-  const usdc = amountInr / usdcInr;
-  const amountBaseUnits = usdcToBaseUnits(usdc);
-  if (amountBaseUnits <= 0) {
-    return Response.json(
-      { ok: false, error: "That amount is too small to swap." },
-      { status: 400 }
     );
   }
 
   let quote;
   try {
-    quote = await getQuote(USDC_MINT, brand.mint, amountBaseUnits);
+    quote = await getQuote(spec.mint, brand.mint, sized.baseUnits);
   } catch (e) {
     const status = e instanceof Error && "status" in e ? (e.status as number) : 502;
     return Response.json(
@@ -92,9 +108,12 @@ export async function POST(request: Request) {
       xStockSymbol: brand.xStockSymbol,
       mint: brand.mint,
       amountInr,
-      usdcInr,
-      usdcIn: usdc,
-      amountBaseUnits,
+      input,
+      inputMint: spec.mint,
+      inputLabel: spec.label,
+      inputInr: inrPerToken,
+      inputAmount: sized.tokenAmount,
+      amountBaseUnits: sized.baseUnits,
       tokensOut,
       priceImpactPct: Number(quote.priceImpactPct) * 100,
       route: quote.routePlan.map((s) => s.swapInfo?.label).filter(Boolean),

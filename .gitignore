@@ -45,3 +45,8 @@ next-env.d.ts
 
 # local vision kill-check photos (not part of the product)
 /test-photos/
+
+# design-reference source images. The canvases live on the
+# design-taste-reference branch; these are the large originals they were
+# traced from and are ~760K together, so they stay off every branch.
+taste/*/source.png

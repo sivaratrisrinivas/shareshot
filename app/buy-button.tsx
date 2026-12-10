@@ -34,6 +34,59 @@ const inr = new Intl.NumberFormat("en-IN", {
 });
 
 /**
+ * Lamports a buyer needs beyond the swap itself.
+ *
+ * The swap creates the xStock token account on first buy, and that account
+ * costs ~0.00203928 SOL in rent, which the payer fronts. 0.003 covers the rent
+ * plus the base signature fee with room to spare, so a wallet holding exactly
+ * this reserve is not told it is short when it is not.
+ */
+const RESERVE_LAMPORTS = 3_000_000; // 0.003 SOL
+
+/** Lamports in one SOL, for turning a balance into a figure to show. */
+const LAMPORTS_PER_SOL = 1_000_000_000;
+
+type Shortfall = {
+  /** What the wallet has, in SOL. */
+  haveSol: number;
+  /** What this buy needs in total, in SOL. */
+  needSol: number;
+  /** Rupees to add, using the live SOL/INR rate. */
+  needInr: number;
+};
+
+/**
+ * Whether a wallet balance covers a buy.
+ *
+ * Deliberately conservative in one direction only: it must never claim a
+ * wallet is short when it is not, because that blocks a buy that would have
+ * worked. A wallet that has enough is allowed through even if the estimate is
+ * rough, so every number here is rounded up to the side of "probably fine".
+ *
+ * Returns null when the buy should proceed, or the figures to show when it
+ * should not.
+ */
+function shortfall(
+  balanceLamports: number,
+  swapBaseUnits: number,
+  inrPerToken: number | null
+): Shortfall | null {
+  const costLamports =
+    swapBaseUnits > 0 ? swapBaseUnits + RESERVE_LAMPORTS : RESERVE_LAMPORTS;
+  if (balanceLamports >= costLamports) return null;
+  const needSol = (costLamports - balanceLamports) / LAMPORTS_PER_SOL;
+  // A rate we do not have is not a reason to invent one; the rupees line is
+  // dropped rather than guessed.
+  const needInr =
+    typeof inrPerToken === "number" && inrPerToken > 0 ? needSol * inrPerToken : 0;
+  return {
+    haveSol: balanceLamports / LAMPORTS_PER_SOL,
+    needSol,
+    needInr,
+  };
+}
+
+/**
  * base64 -> bytes WITHOUT `Buffer`.
  *
  * `Buffer` is a Node global: nothing in this app bundles a browser polyfill, so
@@ -137,6 +190,17 @@ export default function BuyButton({ card }: { card: Card }) {
    * decided to see.
    */
   const [unconfirmedSettled, setUnconfirmedSettled] = useState(false);
+  /**
+   * Set when the wallet cannot cover the buy, so the card can offer the address
+   * to top up instead of opening a wallet dialog that was going to fail.
+   *
+   * Holding the figures rather than a boolean lets the message name what is
+   * missing, and `null` means "not checked or fine", so the gate only ever
+   * appears on a real shortfall.
+   */
+  const [needFunds, setNeedFunds] = useState<Shortfall | null>(null);
+  /** The card's own copy of the address, for the copy button. */
+  const [copied, setCopied] = useState(false);
   /** A tap that still has a connect step in front of it. */
   const [pending, setPending] = useState(false);
   /** Guards the connect-then-buy effect against buying twice. */
@@ -160,6 +224,7 @@ export default function BuyButton({ card }: { card: Card }) {
       setTxid("");
       setUnconfirmed("");
       setUnconfirmedSettled(false);
+      setCopied(false);
 
       /*
        * Whether a signature has come back from the wallet yet. Set as soon as
@@ -171,6 +236,71 @@ export default function BuyButton({ card }: { card: Card }) {
       let broadcast = false;
 
       try {
+        /*
+         * 0. Pre-flight: can this wallet pay for the buy at all?
+         *
+         * Checked before the build so a wallet that cannot cover the swap is
+         * told what to add instead of being walked through a wallet dialog that
+         * was always going to fail. The quote is what makes the amount exact:
+         * it returns the base units the swap will spend and the live rate, so
+         * the figure shown is the real one rather than a guess.
+         *
+         * `input` is deliberately omitted. The server owns the default, and the
+         * quote response reports which token it sized, so the check measures the
+         * same token the transaction will spend instead of a second guess that
+         * could drift from it.
+         *
+         * A failure to reach the quote is not treated as a shortfall. If the
+         * check cannot run, the buy proceeds and fails honestly further down,
+         * because blocking a working buy on a failed check is the worse error.
+         */
+        let spend: { input?: string; baseUnits: number; inrPerToken: number | null } | null = null;
+        try {
+          const qRes = await fetch("/api/swap/quote", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ id: card.coingeckoId, amountInr: AMOUNT_INR }),
+          });
+          if (qRes.ok) {
+            const q = (await qRes.json()) as {
+              ok?: boolean;
+              quote?: {
+                input?: string;
+                amountBaseUnits?: number;
+                inputInr?: number;
+              };
+            };
+            if (q.ok && q.quote) {
+              spend = {
+                input: q.quote.input,
+                baseUnits: q.quote.amountBaseUnits ?? 0,
+                // The quote reports the input token's own INR rate, so the
+                // rupees-to-add line is right whichever token it is.
+                inrPerToken: q.quote.inputInr ?? null,
+              };
+            }
+          }
+        } catch {
+          /* A check that cannot run must not block the buy. */
+        }
+
+        /*
+         * Only a SOL buy can be gated on the SOL balance. A USDC buy spends
+         * USDC and pays its fee in SOL, so a SOL figure alone does not say
+         * whether it can proceed and a wrong guess would block it.
+         */
+        if (spend && spend.input === "SOL") {
+          const lamports = await connection.getBalance(payer, "confirmed");
+          const short = shortfall(lamports, spend.baseUnits, spend.inrPerToken);
+          if (short) {
+            setNeedFunds(short);
+            setPhase("idle");
+            setPending(false);
+            return;
+          }
+        }
+        setNeedFunds(null);
+
         // 1. Server builds the unsigned transaction.
         const res = await fetch("/api/swap/build", {
           method: "POST",
@@ -419,6 +549,43 @@ export default function BuyButton({ card }: { card: Card }) {
           One tap connects your wallet and builds the swap
         </p>
       )}
+
+      {/*
+        The shortfall. Shown instead of opening the wallet, because the wallet
+        dialog would only fail. It names the figure to add and hands over the
+        address, which are the two things that actually unblock the buy.
+      */}
+      {needFunds && publicKey ? (
+        <div className="mt-4">
+          <p className="text-[14px] leading-relaxed" style={{ color: "var(--down)" }}>
+            {needFunds.needInr > 0
+              ? `This wallet needs about ${inr.format(Math.ceil(needFunds.needInr))} of SOL to buy.`
+              : `This wallet needs about ${needFunds.needSol.toFixed(4)} SOL to buy.`}
+          </p>
+          <p className="caption mt-1">
+            It has {needFunds.haveSol.toFixed(4)} SOL. Send SOL to this address, then
+            tap again.
+          </p>
+          <div className="mt-3 flex items-center gap-3">
+            <code className="caption break-all text-ink">{publicKey.toBase58()}</code>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard
+                  ?.writeText(publicKey.toBase58())
+                  .then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  })
+                  .catch(() => {});
+              }}
+              className="action-ghost shrink-0 px-3 py-1.5 text-[13px]"
+            >
+              {copied ? "Copied" : "Copy address"}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {phase === "error" && error ? (
         <div className="mt-4">

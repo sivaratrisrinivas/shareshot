@@ -9,9 +9,7 @@
 <em>Like buying a samosa from the shop that made it, except you get a piece of the shop.</em>
 
 <a href="https://shareshot-two.vercel.app"><img alt="Live" src="https://img.shields.io/badge/Live-shareshot--two.vercel.app-5EE6A8?style=for-the-badge&labelColor=0A0B0D" /></a>
-<!-- TODO: add the demo badge once the YouTube link exists:
-<a href="YOUTUBE_URL"><img alt="Demo" src="https://img.shields.io/badge/Demo-video-FF0000?style=for-the-badge&labelColor=0A0B0D&logo=youtube&logoColor=white" /></a>
--->
+<a href="https://youtu.be/xiae8TVFt6A"><img alt="Demo" src="https://img.shields.io/badge/Demo-video-FF0000?style=for-the-badge&labelColor=0A0B0D&logo=youtube&logoColor=white" /></a>
 <a href="https://github.com/sivaratrisrinivas/shareshot"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-repo-F5F5F7?style=for-the-badge&labelColor=0A0B0D&logo=github&logoColor=white" /></a>
 
 <img alt="CoinGecko API" src="https://img.shields.io/badge/CoinGecko_API-8DC63F?style=flat-square&logo=coingecko&logoColor=white" />
@@ -25,6 +23,11 @@
 
 <sub>Built for the Long Tail hackathon (CoinGecko API x Superteam x Solana), Consumer Apps track.</sub>
 
+</div>
+
+<div align="center">
+<a href="https://youtu.be/xiae8TVFt6A"><img src="https://img.youtube.com/vi/xiae8TVFt6A/maxresdefault.jpg" width="780" alt="Watch the Shareshot demo" /></a>
+<br/><sub>The demo on Solana mainnet. Click to watch on YouTube.</sub>
 </div>
 
 ## What it does

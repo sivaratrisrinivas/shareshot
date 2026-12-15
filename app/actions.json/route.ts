@@ -14,7 +14,7 @@
 import { actionResponseHeaders } from "@/lib/blink";
 
 const RULES = [
-  { pathPattern: "/own/*", apiPath: "/api/actions/buy*" },
+  { pathPattern: "/own/*", apiPath: "/api/actions/buy/*" },
   { pathPattern: "/api/actions/buy*", apiPath: "/api/actions/buy*" },
 ];
 

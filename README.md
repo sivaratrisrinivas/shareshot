@@ -4,7 +4,7 @@
 
 # Shareshot
 
-### Snap the logo on something you own. Buy Rs 50 of the company that made it, on Solana, even on a weekend.
+### Snap your Coke can, own a slice of Coca-Cola. Rs 50, on Solana, even when Wall Street shuts for the weekend.
 
 <a href="https://shareshot-two.vercel.app"><img alt="Live" src="https://img.shields.io/badge/Live-shareshot--two.vercel.app-5EE6A8?style=for-the-badge&labelColor=0A0B0D" /></a>
 <!-- TODO: add the demo badge once the YouTube link exists:

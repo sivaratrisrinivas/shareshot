@@ -17,11 +17,23 @@ import SnapLauncher from "./snap-launcher";
  * NOTE: `cacheComponents` is on in next.config.ts, so no `export const dynamic`
  * anywhere — that segment config was removed in Next 16.
  *
- * The copy is the brief's section 5 wording, verbatim.
+ * The copy names which session is running, because since 6 December 2026
+ * "Nasdaq open" and "Nasdaq closed" are both too coarse to be true: Nasdaq
+ * trades 23 hours a day and still stops for the weekend. Saying which
+ * session it is also says more about what the app does than a bare
+ * open/closed ever did.
  */
 async function MarketLine() {
   await io();
   const session = marketSession();
+
+  const label = session.open
+    ? `Nasdaq ${session.session} session`
+    : session.session === "weekend"
+      ? "Nasdaq shut for the weekend"
+      : session.session === "holiday"
+        ? "Nasdaq shut for the holiday"
+        : "Nasdaq on a short break";
 
   return (
     <span
@@ -35,8 +47,7 @@ async function MarketLine() {
         }`}
         style={session.open ? undefined : { background: "var(--ir-2)" }}
       />
-      {session.open ? "Nasdaq open" : "Nasdaq closed \u{1F319}"} — you can still
-      buy
+      {label} — you can still buy
     </span>
   );
 }

@@ -1,48 +1,184 @@
+<div align="center">
+
+<img src="public/mark.png" width="72" alt="Shareshot mark" />
+
 # Shareshot
 
-Snap a product you own, and buy a slice of the company that made it, as a
-tokenized stock on Solana. Works at any hour, including when Nasdaq is closed.
+### Snap the logo on something you own. Buy Rs 50 of the company that made it, on Solana, even on a weekend.
 
-Live: https://shareshot-two.vercel.app
+<a href="https://shareshot-two.vercel.app"><img alt="Live" src="https://img.shields.io/badge/Live-shareshot--two.vercel.app-5EE6A8?style=for-the-badge&labelColor=0A0B0D" /></a>
+<!-- TODO: add the demo badge once the YouTube link exists:
+<a href="YOUTUBE_URL"><img alt="Demo" src="https://img.shields.io/badge/Demo-video-FF0000?style=for-the-badge&labelColor=0A0B0D&logo=youtube&logoColor=white" /></a>
+-->
+<a href="https://github.com/sivaratrisrinivas/shareshot"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-repo-F5F5F7?style=for-the-badge&labelColor=0A0B0D&logo=github&logoColor=white" /></a>
+
+<img alt="CoinGecko API" src="https://img.shields.io/badge/CoinGecko_API-8DC63F?style=flat-square&logo=coingecko&logoColor=white" />
+<img alt="Solana" src="https://img.shields.io/badge/Solana-mainnet-9945FF?style=flat-square&logo=solana&logoColor=white" />
+<img alt="Jupiter" src="https://img.shields.io/badge/Jupiter-swap-1A1A1A?style=flat-square" />
+<img alt="Next.js" src="https://img.shields.io/badge/Next.js_16-000?style=flat-square&logo=nextdotjs&logoColor=white" />
+<img alt="React" src="https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB" />
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+<img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" />
+<img alt="Vercel" src="https://img.shields.io/badge/Vercel-000?style=flat-square&logo=vercel&logoColor=white" />
+
+<sub>Built for the Long Tail hackathon (CoinGecko API x Superteam x Solana), Consumer Apps track.</sub>
+
+</div>
 
 ## What it does
 
-Point your phone at something you own. The app reads the label with a vision
-model, matches it against a curated table of 23 tokenized stocks, and shows the
-live price of the company behind it. One tap buys Rs 50 of that company.
+Point your phone at the brand on something you own: an iPhone, a Coke can, a
+Visa card. A vision model reads the logo and matches it to one of 23 US
+companies that trade on Solana as tokenized stocks (xStocks). The app shows the
+live price from CoinGecko, and one tap buys Rs 50 of that company with your own
+wallet.
 
-Two things it is careful about:
+Nasdaq trades 23 hours a day on weekdays since 6 December 2026, but it still
+closes from Friday 8pm to Sunday 9pm New York time. xStocks trade on-chain at
+every hour, so the buy works on a Saturday too.
 
-- **It never invents data.** If the vision model cannot identify the product, or
-  the company is not in the curated table, it says so and offers the closest
-  listed peer instead of guessing. If a price history is too short to compute
-  the "what if" line, that line says it is unavailable rather than showing zero.
-- **It never holds a key.** The server builds an unsigned transaction. The
-  wallet signs it on the device. The server cannot move funds on its own.
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Reads the brand, not a guess.** The model can only pick from the 23-stock
+table, and the app looks the ticker up itself, so a made-up ticker can never
+reach the screen. A brand with no xStock, like Amul, gets an honest "not
+listed" and the closest listed company instead.
+
+</td>
+<td width="50%" valign="top">
+
+**Live CoinGecko numbers.** Price in rupees and dollars, how fresh it is, and
+what Rs 5,000 put in a year ago would be worth today next to Bitcoin. If
+CoinGecko has nothing, the card says "unavailable" instead of showing zero.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Your wallet signs, not the server.** The server builds an unsigned Jupiter
+swap. Phantom signs it on the phone. Before that, the app checks the SOL
+balance and tells you how much to add if you're short.
+
+</td>
+<td width="50%" valign="top">
+
+**Share links that buy.** Every stock has `/own/<TICKER>`. Through
+`actions.json` it is a Solana Action, so Blink-aware wallets show it as a buy
+button on X.
+
+</td>
+</tr>
+</table>
+
+## Screenshots
+
+Frames from the recorded demo on Solana mainnet.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src=".github/assets/home.jpg" alt="Home screen with the snap button" /><br/><sub>One button. The grey line says what Nasdaq is doing right now; the credit line is on every screen.</sub></td>
+<td width="50%" valign="top"><img src=".github/assets/reading.jpg" alt="Reading the label" /><br/><sub>The photo is shrunk to 1024px in memory and sent to the vision model. It is never stored.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src=".github/assets/result.jpg" alt="Result card for Coca-Cola" /><br/><sub>Coca-Cola matched to KO at 98%. Live CoinGecko price in INR and USD, and the one-year "what if" next to Bitcoin.</sub></td>
+<td width="50%" valign="top"><img src=".github/assets/balance-check.jpg" alt="Balance check showing the wallet is short" /><br/><sub>The demo wallet holds 0 SOL, so the app names the shortfall and the address instead of opening a wallet prompt that would fail.</sub></td>
+</tr>
+</table>
 
 ## Architecture
 
-```
-photo
-  |
-  v
-POST /api/identify -----> downscale (sharp) --> vision model --> brand
-  |                                                             |
-  |                                                             v
-  |                                        curated table (lib/tickers.ts, 23 brands)
-  |                                                             |
-  v                                                             v
-POST /api/swap/quote <-------------------------------- CoinGecko price (INR, live)
-  |
-  v
-POST /api/swap/build -----> Jupiter quote + unsigned transaction
-  |
-  v
-wallet signs on device -----> broadcast -----> confirm -----> Solscan link
+```mermaid
+flowchart LR
+    phone["Phone browser<br/>Phantom in-app"]
+
+    subgraph server["Next.js on Vercel (server only)"]
+        identify["POST /api/identify"]
+        downscale["sharp<br/>1024px, in memory"]
+        table["Curated table<br/>23 xStocks"]
+        quote["POST /api/swap/quote"]
+        build["POST /api/swap/build"]
+        actions["GET /actions.json"]
+        blink["GET, POST /api/actions/buy"]
+        proxy["proxy.ts<br/>404 for unknown ticker"]
+    end
+
+    subgraph external["Outside services"]
+        vision["Vision model"]
+        cg["CoinGecko API<br/>/simple/price<br/>/coins/id/market_chart"]
+        jup["Jupiter Swap API"]
+        rpc["Solana mainnet RPC"]
+    end
+
+    x["Post on X<br/>/own/TICKER"]
+
+    phone -- photo --> identify
+    identify --> downscale --> vision
+    vision -- brand id --> table
+    table -- coin id --> cg
+    cg -- price and 365-day history --> phone
+    phone -- brand id --> quote
+    quote -- SOL/INR rate --> cg
+    quote --> jup
+    phone -- SOL balance --> rpc
+    phone -- brand id and public key --> build
+    build --> jup
+    build -- unsigned transaction --> phone
+    phone -- signed in Phantom --> rpc
+
+    x --> proxy
+    x --> actions --> blink
+    blink --> cg
+    blink --> jup
+
+    classDef client fill:#14141a,stroke:#62d8f8,color:#f5f5f7
+    classDef route fill:#0e0e12,stroke:#9982fa,color:#f5f5f7
+    classDef ext fill:#0e0e12,stroke:#fdcc42,color:#f5f5f7
+    class phone,x client
+    class identify,downscale,table,quote,build,actions,blink,proxy route
+    class vision,cg,jup,rpc ext
 ```
 
-The client never sends a raw mint. It sends a curated brand id, so no route can
-be turned into a generic swap proxy.
+The browser only ever sends a curated brand id, never a raw mint, so no route
+can be turned into a general swap proxy. The CoinGecko and vision keys are read
+on the server and never reach the bundle.
+
+<details>
+<summary><b>The buy, step by step</b></summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as You
+    participant A as App (browser)
+    participant S as Shareshot server
+    participant C as CoinGecko
+    participant J as Jupiter
+    participant W as Phantom
+    participant R as Solana RPC
+
+    U->>A: Tap "Own Rs 50"
+    A->>S: POST /api/swap/quote (brand id)
+    S->>C: /simple/price solana in INR
+    S->>J: Quote SOL to xStock for Rs 50
+    S-->>A: Amount in lamports, rate
+    A->>R: getBalance
+    alt Not enough SOL
+        A-->>U: "Needs about Rs N of SOL", address, copy button
+    else Enough SOL
+        A->>S: POST /api/swap/build (brand id, public key)
+        S->>J: Build swap transaction
+        S-->>A: Unsigned transaction
+        A->>W: Sign on device
+        W->>R: Send
+        A->>R: Confirm against the transaction's own blockhash
+        A-->>U: Tokens received, Solscan link, share as a Blink
+    end
+```
+
+</details>
 
 ### Routes
 
@@ -55,7 +191,7 @@ be turned into a generic swap proxy.
 | `POST /api/swap/quote` | Jupiter quote for Rs N of SOL or USDC |
 | `POST /api/swap/build` | Unsigned transaction for the wallet to sign |
 | `GET /actions.json` | Blink rules: maps `/own/*` to the action endpoint |
-| `GET,POST /api/actions/buy` | The Blink action itself |
+| `GET,POST /api/actions/buy` | The Blink action itself. `?input=USDC` pays with USDC |
 | `proxy.ts` | Returns a real 404 for an unknown ticker |
 
 ### Notable details
@@ -135,6 +271,22 @@ swap is the only thing that proves the flow end to end.
 
 No database. Nothing is stored; a photo is downscaled in memory and never
 written to disk.
+
+## Build context
+
+What this hackathon build does and does not prove, as of 15 December 2026:
+
+- **No real swap yet.** `verify-swap.ts` dry-runs the transaction for all 23
+  stocks against mainnet, but the demo wallet was never funded, so the demo
+  stops at the balance check. A signed mainnet swap is the one thing still
+  unproven end to end.
+- **Vision accuracy is a best case.** 28 of 29 test photos matched the right
+  company and ticker, but they were clean web product shots, not phone photos.
+  None of the 7 unlisted Indian brands was ever reported as listed.
+- **Large photos fail.** Vercel rejects uploads above about 4.4 MB before the
+  route runs, and the app then says it could not reach the server.
+- **One wallet, one token in the app.** Only Phantom is registered, and the
+  in-app buy pays with SOL. USDC works through the Blink with `?input=USDC`.
 
 ---
 
